@@ -1,7 +1,7 @@
-/* Service worker de Inducción DS 44: guarda la app para abrirla rápido.
-   Las llamadas al servidor nunca se guardan en caché. */
-var CACHE = 'induccion-ds44-v1';
-var ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+/* Service worker de Gestión PrevFront: guarda la app para abrirla rápido y sin conexión.
+   Las llamadas al servidor (IA, Excel) nunca se guardan en caché. */
+var CACHE = 'iper-rapida-v32';
+var ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'marca-inicio.webp'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));
@@ -13,12 +13,22 @@ self.addEventListener('activate', function (e) {
 });
 self.addEventListener('fetch', function (e) {
   var req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return; // servidor y externos: directo a la red
-  // Red primero (para recibir actualizaciones); sin conexión, usa la copia guardada
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return; // API y externos: directo a la red
+  // Red primero (para recibir actualizaciones); si no hay conexión, usa la copia guardada
   e.respondWith(fetch(req).then(function (res) {
-    if (res.ok) { var copia = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copia); }); }
+    var copia = res.clone();
+    caches.open(CACHE).then(function (c) { c.put(req, copia); });
     return res;
   }).catch(function () {
-    return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || caches.match('index.html'); });
+    return caches.match(req).then(function (r) { return r || caches.match('index.html'); });
+  }));
+});
+
+// Al tocar un aviso ("Análisis listo", "Documentos listos"…), abre la app o la trae al frente
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) {
+    for (var i = 0; i < l.length; i++) { if ('focus' in l[i]) return l[i].focus(); }
+    return self.clients.openWindow ? self.clients.openWindow('./') : null;
   }));
 });
