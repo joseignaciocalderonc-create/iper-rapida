@@ -1,37 +1,19 @@
 {
-  "name": "Gestión PrevFront",
-  "short_name": "PrevFront",
-  "description": "Gestión preventiva para expertos en prevención: matriz IPER asistida por IA, IRL y registros del D.S. N° 44.",
+  "name": "Inducción DS 44",
+  "short_name": "Inducción",
+  "description": "Inducciones de seguridad D.S. N°44: videos, prueba, certificado e informes de cumplimiento.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "lang": "es-CL",
-  "background_color": "#0F172A",
-  "theme_color": "#0F172A",
-  "categories": [
-    "business",
-    "productivity"
-  ],
+  "background_color": "#ffffff",
+  "theme_color": "#15171a",
+  "categories": ["business", "productivity"],
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
