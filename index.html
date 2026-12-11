@@ -85,6 +85,15 @@
   .steps span{flex:1;height:4px;border-radius:9px;background:var(--line)} .steps span.on{background:var(--brand)}
   .pasos-t{font-size:13px;color:var(--muted);margin:0 0 4px}
   .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .pasos-imp{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:2px 0 12px;flex-wrap:wrap;color:#334155}
+  .pasos-imp b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#1E3A8A;color:#fff;align-items:center;justify-content:center;font-size:12px}.pasos-imp b.off{background:#CBD5E1}.pasos-imp span{opacity:.5}
+  .list .li.sel{border-color:#1E3A8A;box-shadow:0 0 0 2px #1E3A8A inset}
+  .imp-it{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.imp-it.off{opacity:.55}
+  .imp-chk{display:flex;align-items:center;gap:8px;margin-bottom:4px}.imp-chk input{width:20px;height:20px;margin:0;flex:0 0 auto}
+  .imp-r{border-top:1px dashed var(--line);padding:8px 0 2px;margin-top:6px}.imp-r.dud{background:#FFF8E1;margin:6px -12px 0;padding:8px 12px 4px}
+  .imp-pc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.imp-pc select{width:auto;min-width:92px;padding:6px 8px;margin:0}
+  .nv-b{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px}.nv-b.Tolerable{background:#E3F4E8;color:#1E6B3A}.nv-b.Moderado{background:#FFF4C2;color:#7A5A00}.nv-b.Importante{background:#FFE7D9;color:#B4380F}.nv-b.Intolerable{background:#FDE2E2;color:#9B1C1C}
+  .imp-av{font-size:12.5px;color:#9A3412;margin-top:4px}.imp-ul{margin:4px 0 8px 18px;padding:0;font-size:14px}
   .hoy{border-left:4px solid var(--azul,#1E3A8A);padding:12px 12px 6px}
   .hoy-t{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin-bottom:6px}
   .hoy-t svg{width:20px;height:20px}
@@ -627,6 +636,8 @@
 <input type="file" id="fotoInsp" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="fotoInv" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="fotoMapa" accept="image/*" class="hidden">
+<input type="file" id="archImp" class="hidden">
+<input type="file" id="archBib" class="hidden">
 <input type="file" id="archInv" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*,application/pdf" class="hidden">
 
 <div class="overlay" id="busy" role="status" aria-live="polite"><div class="box"><div class="spin"></div><b id="busyTxt">Analizando…</b><div class="muted" id="busySub" style="margin-top:6px"></div>
@@ -1906,7 +1917,7 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '34.0';
+var VERSION_APP = '35.0';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -2047,7 +2058,7 @@ var cfg = Object.assign({empresa:'', centro:'', respEjec:'', respSeg:'', aprobad
 var SRV = {catalogo:[], listas:{}, avisosActivos:false, version:0, usuario:null, logo:'', centros:[]};
 var CATMAP = {};
 var tab = 'centros', paso = 1, tabPrev = 'centros', filtroCentros = '', verCumplOk = false;
-var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa','indic','hist','comite'];
+var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa','indic','hist','comite','importar','biblio'];
 var borradores = cargarBorradores();
 var cur = null;
 var datos = {tareas:null, medidas:null, panel:null, usuarios:null, cumpl:null, personal:null, programa:null, insp:null};
@@ -2482,7 +2493,7 @@ function render(keepScroll){
   document.body.classList.toggle('con-nav', enCentro);
   document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===tab); });
   $('btnAjustes').classList.toggle('on', tab==='ajustes');
-  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='admin'?renderAdmin():[renderAjustes(),''];
+  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='importar'?renderImportar():tab==='biblio'?renderBiblio():tab==='admin'?renderAdmin():[renderAjustes(),''];
   $('app').innerHTML = (enDemo() && tab!=='acceso' ? bannerDemo() : '') + r[0];
   $('barIn').innerHTML = r[1]; $('bar').classList.toggle('hidden', !r[1]);
   pintarCabecera(); pintarMenu();
@@ -2521,7 +2532,7 @@ function irA(t){
   if (t==='admin'){ datos.admin = null; run('adminCuentas').then(function(r){ datos.admin = r; if (tab==='admin') render(true); }).catch(function(e){ toast(e.message); }); }
   if (t==='evaluar' && !cur){ var l = listaBorradores().filter(enEsteCentro); if (l.length) { abrirBorrador(l[0].bid); return; } nuevaEvaluacion(); return; }
   tab=t;
-  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='indic') cargarIndic(); if (t==='comite' && !ACTA) cargarComite(); if (t==='hist' && cfg.centro && online()){ datos.hist = null; run('listarHistorial', cfg.centro).then(function(r){ datos.hist = r; if (tab==='hist') render(true); }).catch(function(e){ datos.hist = []; toast(e.message); }); } if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
+  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='indic') cargarIndic(); if (t==='biblio') cargarBiblio(); if (t==='importar' && IMP && IMP.paso===3) IMP = null; if (t==='comite' && !ACTA) cargarComite(); if (t==='hist' && cfg.centro && online()){ datos.hist = null; run('listarHistorial', cfg.centro).then(function(r){ datos.hist = r; if (tab==='hist') render(true); }).catch(function(e){ datos.hist = []; toast(e.message); }); } if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
   if (t==='ajustes' && puede('admin') && modo()!=='gas' && !(SRV.usuario && SRV.usuario.tipo==='cuenta')) cargarUsuarios();
   render();
 }
@@ -5576,7 +5587,7 @@ function manejarMapa(c, a){
 }
 
 /* ======================= v34: confianza, terreno y gestión ======================= */
-var V34 = '34';
+var V34 = '35';
 /* ---------- Cola de envíos sin señal ---------- */
 var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
 function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
@@ -5621,6 +5632,7 @@ function queHagoHoyHtml(K, M){
     if (sem>0) L.push({p:2, t:sem+' medida(s) vencen esta semana', s:'Coordina con los responsables y junta la evidencia.', mod:'medidas'});
   }
   if (K && !K.error) K.items.forEach(function(it, i){ if (!it.ok) L.push({p:PRIO_HOY[it.id]!=null?PRIO_HOY[it.id]:15, t:it.titulo, s:it.detalle, cump:i}); });
+  if (K && !K.error && K.items.some(function(it){ return it.id==='matriz' && !it.ok && /^0 de 0|sin tareas|aún no/i.test(it.detalle||''); })) L.push({p:3.5, t:'¿Ya tienes matriz o nómina en Excel? Impórtalas', s:'La app las pasa a sus formatos y tú revisas antes de guardar.', mod:'importar'});
   L.sort(function(a,b){ return a.p-b.p; });
   if (!K && !M) return '';
   if (!L.length) return '<div class="card hoy" id="queHoy"><div class="hoy-t">'+ico('ok')+' Qué hago hoy</div><p style="margin:6px 0 0">Todo al día en esta instalación. Buen momento para una inspección o una charla.</p></div>';
@@ -5854,6 +5866,9 @@ function bloqueAjustes34(){
 
 /* ---------- Aviso de novedades (una vez por versión) ---------- */
 var NOVEDADES = [
+  ['Importar tus archivos','Menú → Inicio → Importar mis archivos: nómina, matriz IPER, checklists ya hechos, programa, plan de acción, investigaciones y registros de IRL o EPP pasan a los formatos de la app. Siempre ves una vista previa antes de guardar.'],
+  ['Menú ordenado por pasos','Del 1 al 7, en el orden en que se implementa la gestión preventiva en una empresa: datos base, riesgos, planificación, información, terreno, accidentes y participación.'],
+  ['Biblioteca','PTS, procedimientos, reglamentos, HDS y archivos importados de cada instalación, en un solo lugar (menú → Archivo).'],
   ['Tus datos, más seguros','Copia diaria automática de la base de datos (se guardan 30) y "Exportar todos mis datos" en Cuenta y ajustes. Si el servidor falla, el mensaje dice qué pasa y qué hacer.'],
   ['Qué hago hoy','El Resumen te muestra las 3 acciones más urgentes de la instalación, ordenadas por plazo legal y riesgo.'],
   ['Trabajo sin señal','Inspecciones, cambios de medidas y eventos se guardan en el teléfono y se envían solos al volver la conexión.'],
@@ -5880,7 +5895,7 @@ function pasosTour(){
   return [
     {t:'Bienvenido/a a Gestión PrevFront', x:'Te muestro en un minuto cómo moverte por la app. Puedes saltar la guía cuando quieras.'},
     {sel:'#queHoy', t:'Qué hago hoy', x:'Cada vez que entres, aquí está la siguiente acción de la instalación, ordenada por plazo legal y riesgo. Tócala y te lleva directo.'},
-    {sel:movil?'#btnMenu':'#side', t:'Menú de módulos', x:'Matriz, programa, medidas, mapa, investigaciones, indicadores, Comité Paritario y documentos están agrupados aquí.'},
+    {sel:movil?'#btnMenu':'#side', t:'Menú por pasos', x:'Los módulos están ordenados del 1 al 7, en el orden en que se implementa la gestión preventiva. Si ya tienes matriz, nómina u otros registros, parte por "Importar mis archivos".'},
     {sel:'.ttl', t:'Cambiar de instalación', x:'Toca el nombre de la instalación para cambiar en un toque. En Mis instalaciones, marca con ★ tus favoritas.'},
     {sel:'#btnBuscar', t:'Buscador', x:'Encuentra empresas, personas, tareas y documentos emitidos de todas tus instalaciones.'},
     {t:'La IA propone, tú decides', x:'La IA arma análisis y borradores; tú revisas, corriges y firmas a mano. Antes de enviar texto a la IA, la app quita nombres, RUT, correos y teléfonos.'},
@@ -6006,16 +6021,144 @@ document.addEventListener('click', function(e){
   if (c==='pubvb') return pubVistoBueno(+a[1]);
 }, true);
 
+/* ======================= v35: Importar archivos del asesor y biblioteca ======================= */
+var TIPOS_IMP = [
+  ['auto','Que la app lo detecte','Sube el archivo y la app reconoce qué es.','buscar'],
+  ['nomina','Nómina de personas trabajadoras','Excel o CSV con RUT, nombre, cargo y fecha de ingreso. No se envía a la IA.','personas'],
+  ['matriz','Matriz IPER existente','Excel, Word, PDF o foto. Se convierte a la metodología de la app y queda en borrador para validar.','matriz'],
+  ['checklist','Checklist o inspección ya realizada','Con sus respuestas. Queda registrada como inspección y los "no cumple" pasan a Medidas.','inspeccion'],
+  ['programa','Programa o plan de trabajo','Las actividades se agregan al programa de trabajo con sus fechas.','programa'],
+  ['medidas','Plan de acción o medidas','Las medidas pasan al seguimiento con su plazo y responsable.','medidas'],
+  ['investigacion','Informe de investigación anterior','PDF o Word. Se registra como investigación con sus causas y medidas.','accidente'],
+  ['registros','Registros de IRL, reglamento, EPP o difusión','Excel con RUT y fecha, o foto de la lista firmada (sin leer nombres).','ok'],
+  ['documento','Otro documento','PTS, procedimiento, reglamento, plan de emergencia u HDS: queda en la biblioteca.','docs']
+];
+var IMP = null;
+function impVacio(){ return {paso:1, tipo:'auto', a:null, r:null, res:null}; }
+function impGet(p){ var o = IMP.r; p.split('.').forEach(function(k){ o = o==null?undefined:o[k]; }); return o; }
+function impSet(p, v){ var a = p.split('.'), o = IMP.r; for (var i=0;i<a.length-1;i++) o = o[a[i]]; o[a[a.length-1]] = v; }
+function iI(p, ph, tipo, w){ var v = impGet(p); return '<input type="'+(tipo||'text')+'" data-im="'+p+'" value="'+esc(v==null?'':v)+'" placeholder="'+esc(ph||'')+'"'+(w?' style="'+w+'"':'')+'>'; }
+function iS(p, ops){ var v = impGet(p); return '<select data-im="'+p+'">'+ops.map(function(o){ var k = Array.isArray(o)?o[0]:o, t = Array.isArray(o)?o[1]:o; return '<option value="'+esc(k)+'"'+(String(v)===String(k)?' selected':'')+'>'+esc(t)+'</option>'; }).join('')+'</select>'; }
+function iC(p){ return '<input type="checkbox" data-im="'+p+'"'+(impGet(p)!==false?' checked':'')+'>'; }
+function renderImportar(){
+  if (!cfg.centro) return [sinCentro(),''];
+  if (!IMP) IMP = impVacio();
+  var h = '<div class="cab"><div><h2>Importar archivos</h2><div class="muted">Sube tus propios archivos y la app pasa los datos a sus formatos. Siempre ves una vista previa antes de guardar.</div></div></div>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  if (IMP.paso===1){
+    h += '<div class="pasos-imp"><b>1</b> Elige qué es <span>›</span> <b class="off">2</b> Revisa <span>›</span> <b class="off">3</b> Guarda</div>';
+    h += '<div class="list">'+TIPOS_IMP.map(function(t){ return '<button class="li'+(IMP.tipo===t[0]?' sel':'')+'" data-x="imptipo:'+t[0]+'"><span class="fi">'+ico(t[3])+'</span><span class="tx"><b class="wrap">'+t[1]+'</b><span>'+t[2]+'</span></span>'+(IMP.tipo===t[0]?'<span class="bdg ok sm">Elegido</span>':'')+'</button>'; }).join('')+'</div>';
+    h += '<div class="pista" style="margin-top:12px">Formatos: Excel (.xlsx), CSV, Word (.docx), PDF o foto. Hasta 10 MB. Los archivos .xls y .doc antiguos: guárdalos como .xlsx o .docx. El archivo original queda guardado en la biblioteca de la instalación.</div>';
+    return [h, '<button class="btn" data-x="impelegir">'+ico('subir')+'Elegir archivo</button>'];
+  }
+  if (IMP.paso===3){
+    var R = IMP.res, ir = {nomina:'personal', matriz:'matriz', checklist:'insp', programa:'programa', medidas:'medidas', investigacion:'inv', registros:'personal', documento:'biblio'}[IMP.r.tipo];
+    h += '<div class="card"><h3 style="margin-top:0">'+ico('ok')+' Importación lista</h3><p style="margin:0">'+(R.creados||0)+' registro(s) creado(s)'+(R.actualizados?', '+R.actualizados+' actualizado(s)':'')+'.'+(R.medidas?' '+R.medidas+' medida(s) nuevas en el seguimiento.':'')+'</p>'+
+      (IMP.r.tipo==='matriz'?'<p class="muted">Las tareas quedaron en borrador: revísalas y valídalas en la Matriz IPER.</p>':'')+
+      (IMP.r.tipo==='investigacion'?'<p class="muted">Abre la investigación para completar el nombre de la persona, las declaraciones y el árbol de causas.</p>':'')+
+      ((R.errores||[]).length?'<div class="note aviso" style="margin-top:8px"><b>No se importó:</b><br>'+R.errores.map(esc).join('<br>')+'</div>':'')+
+      (R.pdf?'<div class="acts"><a class="chip" href="'+esc(R.pdf)+'" target="_blank" rel="noopener">'+ico('descargar')+'PDF de la inspección</a></div>':'')+'</div>';
+    return [h, '<button class="btn sec" style="flex:0 0 44%" data-x="impotro">Importar otro</button><button class="btn" data-mod="'+ir+'">Ver lo importado</button>'];
+  }
+  // Paso 2: vista previa editable
+  var r = IMP.r, T = (TIPOS_IMP.filter(function(t){ return t[0]===r.tipo; })[0]||[])[1]||r.tipo;
+  h += '<div class="pasos-imp"><b class="off">1</b> Elige qué es <span>›</span> <b>2</b> Revisa <span>›</span> <b class="off">3</b> Guarda</div>';
+  h += '<div class="card"><div class="lbl"><b>'+esc(T)+'</b>'+(r.detectado||IMP.tipo==='auto'?'<span class="bdg blue sm">detectado</span>':'')+'</div><p style="margin:4px 0 0">'+esc(r.resumen||'')+'</p>'+
+    '<p class="muted" style="margin:4px 0 0;font-size:13px">Archivo: '+esc(IMP.a.nombre)+(r.sinIA?' · leído sin IA':' · leído con IA: revisa todo antes de guardar')+'</p>'+(r.notas?'<p class="muted" style="margin:4px 0 0;font-size:13px">'+esc(r.notas)+'</p>':'')+
+    ((r.columnas||[]).length?'<details class="mas-info"><summary>Columnas reconocidas</summary><p class="muted" style="font-size:13px">'+r.columnas.map(esc).join(' · ')+'</p></details>':'')+'</div>';
+  var it = r.items||[], fila = function(k, cuerpo, cls){ return '<div class="imp-it'+(cls||'')+'">'+cuerpo+'</div>'; };
+  var aviso = function(x){ return x.aviso ? '<div class="imp-av">'+esc(x.aviso)+'</div>' : (x.dudoso ? '<div class="imp-av">Revisar: dato dudoso en el original</div>' : ''); };
+  if (r.tipo==='documento') h += lab('Categoría')+iS('categoria', r.categorias||[]);
+  else if (r.tipo==='nomina') h += it.map(function(x, k){ return fila(k, '<label class="imp-chk">'+iC('items.'+k+'.incluir')+'<b>'+esc(x.nombre||'(sin nombre)')+'</b> · '+esc(x.rut)+'</label><div class="grid2"><div>'+iI('items.'+k+'.puesto','Puesto')+'</div><div>'+iI('items.'+k+'.fechaContratacion','','date')+'</div></div>'+aviso(x), x.incluir===false?' off':''); }).join('');
+  else if (r.tipo==='matriz') h += it.map(function(t, k){ return fila(k, '<label class="imp-chk">'+iC('items.'+k+'.incluir')+'<b>'+esc(t.tarea)+'</b></label><div class="grid2"><div>'+iI('items.'+k+'.puesto','Puesto')+'</div><div>'+iI('items.'+k+'.proceso','Proceso')+'</div></div>'+
+      t.riesgos.map(function(z, j){ var p = 'items.'+k+'.riesgos.'+j, n = (+z.p)*(+z.c), nv = n<=2?'Tolerable':n<=4?'Moderado':n<=8?'Importante':'Intolerable';
+        return '<div class="imp-r'+(z.dudoso?' dud':'')+'"><label class="imp-chk">'+iC(p+'.incluir')+esc(z.riesgo)+'</label><div class="muted" style="font-size:12.5px">'+esc(z.peligro||'')+(z.nivelOriginal?' · original: '+esc(z.nivelOriginal):'')+(z.dudoso?' · <b>revisar</b>':'')+'</div>'+
+          '<div class="imp-pc">P '+iS(p+'.p',[[1,'1 baja'],[2,'2 media'],[4,'4 alta']])+' C '+iS(p+'.c',[[1,'1 leve'],[2,'2 media'],[4,'4 grave']])+'<span class="nv-b '+nv+'">'+nv+'</span></div></div>'; }).join('')+aviso(t), t.incluir===false?' off':''); }).join('');
+  else if (r.tipo==='checklist') h += '<div class="grid2"><div>'+lab('Título')+iI('cabecera.titulo')+'</div><div>'+lab('Fecha')+iI('cabecera.fecha','','date')+'</div></div>'+lab('Lugar')+iI('cabecera.lugar')+
+      it.map(function(x, k){ return fila(k, '<b class="wrap">'+esc(x.txt)+'</b>'+(x.grupo?'<div class="muted" style="font-size:12.5px">'+esc(x.grupo)+'</div>':'')+'<div class="grid2"><div>'+iS('items.'+k+'.res',[['C','Cumple'],['NC','No cumple'],['NA','No aplica']])+'</div><div>'+iS('items.'+k+'.crit',['Alta','Media','Baja'])+'</div></div>'+
+        (x.res==='NC'?iI('items.'+k+'.accion','Acción correctiva'):'')+aviso(x)); }).join('');
+  else if (r.tipo==='programa') h += it.map(function(x, k){ return fila(k, '<label class="imp-chk">'+iC('items.'+k+'.incluir')+'</label>'+iI('items.'+k+'.actividad','Actividad')+'<div class="grid3"><div>'+iI('items.'+k+'.fecha','','date')+'</div><div>'+iI('items.'+k+'.responsable','Responsable')+'</div><div>'+iS('items.'+k+'.estado',['Pendiente','Realizada'])+'</div></div>'+aviso(x), x.incluir===false?' off':''); }).join('');
+  else if (r.tipo==='medidas') h += it.map(function(x, k){ return fila(k, '<label class="imp-chk">'+iC('items.'+k+'.incluir')+'</label>'+iI('items.'+k+'.medida','Medida')+'<div class="muted" style="font-size:12.5px">'+esc(x.riesgo)+(x.puesto?' · '+esc(x.puesto):'')+'</div><div class="grid3"><div>'+iI('items.'+k+'.plazo','','date')+'</div><div>'+iI('items.'+k+'.responsable','Responsable')+'</div><div>'+iS('items.'+k+'.estado',['Pendiente','En curso','Implementada'])+'</div></div>'+aviso(x), x.incluir===false?' off':''); }).join('');
+  else if (r.tipo==='investigacion') h += it.map(function(x, k){ var p = 'items.'+k; return '<div class="grid2"><div>'+lab('Fecha')+iI(p+'.evento.fecha','','date')+'</div><div>'+lab('Gravedad')+iS(p+'.evento.gravedad',['Leve','Grave','Fatal'])+'</div></div>'+
+      '<div class="grid2"><div>'+lab('Lugar')+iI(p+'.evento.lugar')+'</div><div>'+lab('Días de reposo')+iI(p+'.evento.reposo','','number')+'</div></div>'+lab('Relato')+'<textarea data-im="'+p+'.relato" rows="4">'+esc(x.relato||'')+'</textarea>'+
+      '<div class="sec-t">Causas ('+x.causas.length+')</div><ul class="imp-ul">'+x.causas.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join('')+'</ul><div class="sec-t">Medidas ('+x.medidas.length+')</div><ul class="imp-ul">'+x.medidas.map(function(m){ return '<li>'+esc(m.medida)+(m.plazo?' · '+fIso(m.plazo):'')+'</li>'; }).join('')+'</ul>'; }).join('');
+  else if (r.tipo==='registros' && r.modo==='personas'){
+    var sel = r.sel = r.sel || {}, puestos = [];
+    r.personas.forEach(function(p){ if (puestos.indexOf(p.puesto)<0) puestos.push(p.puesto); });
+    h += '<div class="grid2"><div>'+lab('Documento')+iS('registro.doc', Object.keys(r.docs).map(function(k){ return [k, r.docs[k]]; }))+'</div><div>'+lab('Fecha')+iI('registro.fecha','','date')+'</div></div>'+(r.registro.doc==='cap'?lab('PTS difundido')+iI('registro.tema','Nombre del PTS'):'')+
+      '<div class="sec-t">¿A quiénes corresponde? ('+Object.keys(sel).filter(function(k){ return sel[k]; }).length+')</div><div class="acts"><button class="chip" data-x="impsel:todos">Todas</button><button class="chip" data-x="impsel:nadie">Ninguna</button>'+puestos.map(function(p, i){ return '<button class="chip" data-x="impselp:'+i+'">'+esc(p)+'</button>'; }).join('')+'</div>'+
+      (r.personas.length ? r.personas.map(function(p){ return '<label class="imp-it imp-chk"><input type="checkbox" data-impp="'+p.id+'"'+(sel[p.id]?' checked':'')+'><b>'+esc(p.nombre)+'</b> · '+esc(p.puesto)+'</label>'; }).join('') : '<div class="empty">Primero importa o registra la nómina.</div>');
+  }
+  else if (r.tipo==='registros') h += it.map(function(x, k){ return fila(k, '<label class="imp-chk">'+iC('items.'+k+'.incluir')+'<b>'+esc(x.nombre||x.rut)+'</b> · '+esc(x.rut)+'</label><div class="grid2"><div>'+iS('items.'+k+'.doc', [['','Elige el documento']].concat(Object.keys(r.docs).map(function(d){ return [d, r.docs[d]]; })))+'</div><div>'+iI('items.'+k+'.fecha','','date')+'</div></div>'+aviso(x), x.incluir===false?' off':''); }).join('');
+  return [h, '<button class="btn sec" style="flex:0 0 34%" data-x="impvolver">Volver</button><button class="btn" data-x="impguardar">'+ico('ok')+'Guardar en la app</button>'];
+}
+function impLeer(file){
+  leerArchivoB64(file).then(function(data){
+    IMP.a = {nombre:file.name, mime:file.type || '', data:data};
+    busy(true,'Leyendo el archivo…', IMP.tipo==='nomina'||IMP.tipo==='registros' ? 'Sin IA: se reconocen las columnas' : 'La IA reconoce los datos; puede tardar un minuto');
+    return run('importarLeer', cfg.centro, IMP.tipo, IMP.a);
+  }).then(function(r){ busy(false); IMP.r = r; IMP.paso = 2; render(); }).catch(function(e){ busy(false); toast(e.message, 8000); });
+}
+function impGuardar(){
+  var r = IMP.r, d = {items:r.items, cabecera:r.cabecera, categoria:r.categoria || (r.categorias||[])[0], modo:r.modo, registro:r.registro};
+  if (r.tipo==='registros' && r.modo==='personas'){ d.personas = Object.keys(r.sel||{}).filter(function(k){ return r.sel[k]; }); if (!d.personas.length) return toast('Marca al menos una persona.'); }
+  if (r.tipo==='checklist' && !(r.items||[]).length) return toast('No hay ítems.');
+  busy(true,'Guardando en la app…','No cierres la app');
+  run('importarConfirmar', cfg.centro, r.tipo, d, IMP.a).then(function(res){ busy(false); IMP.res = res; IMP.paso = 3; IMP.a = null;
+    datos.personal = null; datos.tareas = null; datos.medidas = null; datos.cumpl = null; datos.insp = null; datos.programa = null; datos.biblio = null; datos.inv = null; render(); })
+    .catch(function(e){ busy(false); toast(e.message, 8000); });
+}
+document.addEventListener('change', function(e){ var el = e.target;
+  if (IMP && IMP.r && el.dataset && el.dataset.im!=null){ impSet(el.dataset.im, el.type==='checkbox' ? el.checked : el.value); if (el.tagName==='SELECT' || el.type==='checkbox') render(true); }
+  if (IMP && IMP.r && el.dataset && el.dataset.impp!=null){ IMP.r.sel = IMP.r.sel||{}; IMP.r.sel[el.dataset.impp] = el.checked; render(true); }
+  if (el.id==='archImp' && el.files[0]) impLeer(el.files[0]);
+  if (el.id==='archBib' && el.files[0]){ var f = el.files[0], cat = $('bibCat') ? $('bibCat').value : 'Otro';
+    leerArchivoB64(f).then(function(data){ busy(true,'Subiendo…'); return run('subirArchivo', cfg.centro, {nombre:f.name, mime:f.type, data:data, categoria:cat}); })
+      .then(function(L){ busy(false); cerrarSheet(); datos.biblio = L; render(true); toast('Documento agregado a la biblioteca.'); }).catch(function(er){ busy(false); toast(er.message, 6000); }); }
+});
+document.addEventListener('input', function(e){ var el = e.target; if (IMP && IMP.r && el.dataset && el.dataset.im!=null && el.type!=='checkbox' && el.tagName!=='SELECT') impSet(el.dataset.im, el.value); });
+
+/* ---------- Biblioteca de la instalación ---------- */
+function cargarBiblio(){ if (!cfg.centro || !online()) return; datos.biblio = null; run('listarArchivos', cfg.centro).then(function(L){ datos.biblio = L; if (tab==='biblio') render(true); }).catch(function(e){ datos.biblio = []; toast(e.message); }); }
+function renderBiblio(){
+  if (!cfg.centro) return [sinCentro(),''];
+  var h = '<div class="cab"><div><h2>Biblioteca</h2><div class="muted">PTS, procedimientos, reglamentos, HDS y archivos importados de la instalación, en un solo lugar.</div></div></div>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  var L = datos.biblio; if (!L) return [h+cargando(),''];
+  if (!L.length) h += '<div class="empty">Aún no hay documentos. Súbelos aquí o con "Importar archivos".</div>';
+  var g = '';
+  h += L.map(function(x){ var cab = x.categoria!==g ? '<div class="grp">'+esc(x.categoria)+'</div>' : ''; g = x.categoria;
+    return cab+'<div class="fila"><span class="fi" style="margin-left:10px">'+ico('docs')+'</span><span class="tx"><b class="wrap">'+esc(x.nombre)+'</b><span class="m">'+(x.subido?fecha(x.subido):'')+(x.tamano?' · '+Math.max(1, Math.round(x.tamano/1024))+' KB':'')+'</span>'+
+      '<span class="e"><button class="chip" data-x="bibdesc:'+x.id+'">'+ico('descargar')+'Descargar</button>'+(puede('validador')?'<button class="chip" data-x="bibdel:'+x.id+'" style="color:var(--int)">Quitar</button>':'')+'</span></span></div>'; }).join('');
+  return [h, puede('evaluador') ? '<button class="btn" data-x="bibsubir">'+ico('subir')+'Subir documento</button>' : ''];
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x.split(':'), c = a[0];
+  if (!/^(imp|bib)/.test(c)) return; e.preventDefault(); e.stopPropagation();
+  if (c==='imptipo'){ IMP.tipo = a[1]; return render(true); }
+  if (c==='impelegir'){ var i = $('archImp'); i.value = ''; i.accept = IMP.tipo==='nomina' ? '.xlsx,.csv' : '.xlsx,.csv,.docx,.pdf,image/*'; return i.click(); }
+  if (c==='impvolver'){ IMP.paso = 1; IMP.r = null; return render(); }
+  if (c==='impotro'){ IMP = impVacio(); return render(); }
+  if (c==='impguardar') return impGuardar();
+  if (c==='impsel'){ IMP.r.sel = {}; if (a[1]==='todos') IMP.r.personas.forEach(function(p){ IMP.r.sel[p.id] = true; }); return render(true); }
+  if (c==='impselp'){ var pu = []; IMP.r.personas.forEach(function(p){ if (pu.indexOf(p.puesto)<0) pu.push(p.puesto); }); IMP.r.sel = IMP.r.sel||{}; IMP.r.personas.forEach(function(p){ if (p.puesto===pu[+a[1]]) IMP.r.sel[p.id] = true; }); return render(true); }
+  if (c==='bibsubir'){ abrirSheet(cabecera('Subir documento')+lab('Categoría')+'<select id="bibCat">'+['PTS o procedimiento','Reglamento interno','Plan de emergencia','Hoja de datos de seguridad (HDS)','Formato o checklist del cliente','Certificado o registro','Otro'].map(function(o){ return '<option>'+o+'</option>'; }).join('')+'</select>'+
+      '<div style="height:12px"></div><button class="btn" id="bibElegir">'+ico('subir')+'Elegir archivo (hasta 10 MB)</button>'); $('bibElegir').onclick = function(){ var i = $('archBib'); i.value = ''; i.click(); }; return; }
+  if (c==='bibdesc'){ busy(true,'Descargando…'); return run('descargarArchivo', a[1]).then(function(r){ busy(false); descargarArchivo(r.nombre, r.mime, r.data, true); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (c==='bibdel'){ return run('eliminarArchivo', a[1]).then(function(L){ datos.biblio = L; render(true); toast('Documento quitado.'); }).catch(function(er){ toast(er.message); }); }
+}, true);
+
 /* ======================= v30: menú lateral por módulos ======================= */
 var MENU = [
-  ['Instalación', [['resumen','inicio','Resumen y avance'], ['ficha','edificio','Ficha de la instalación']]],
-  ['Riesgos', [['evaluar','evaluar','Evaluar puesto'], ['matriz','matriz','Matriz IPER']]],
-  ['Planificación', [['programa','programa','Programa de trabajo'], ['medidas','medidas','Medidas y plazos'], ['mapa','mapa','Mapa de riesgos']]],
-  ['Terreno', [['insp','inspeccion','Inspecciones'], ['obs','ojo','Observaciones de conducta']]],
-  ['Accidentes y enfermedades', [['inv','accidente','Investigaciones'], ['indic','indicadores','Indicadores']]],
-  ['Comité Paritario', [['comite','comite','Comité y actas']]],
-  ['Personas', [['personal','personas','Nómina'], ['emitir','emitir','Emitir documentos']]],
-  ['Documentos', [['emitidos','docs','Documentos emitidos'], ['hist','historial','Historial de cambios']]]
+  ['Inicio', [['resumen','inicio','Resumen y avance'], ['importar','subir','Importar mis archivos']]],
+  ['1. Datos base', [['ficha','edificio','Ficha de la instalación'], ['personal','personas','Nómina de personas']]],
+  ['2. Identificar y evaluar', [['evaluar','evaluar','Evaluar puesto'], ['matriz','matriz','Matriz IPER']]],
+  ['3. Planificar', [['programa','programa','Programa de trabajo'], ['medidas','medidas','Medidas y plazos'], ['mapa','mapa','Mapa de riesgos']]],
+  ['4. Informar y capacitar', [['emitir','emitir','IRL, reglamento, PTS y EPP']]],
+  ['5. Controlar en terreno', [['insp','inspeccion','Inspecciones'], ['obs','ojo','Observaciones de conducta']]],
+  ['6. Accidentes y enfermedades', [['inv','accidente','Investigaciones'], ['indic','indicadores','Indicadores']]],
+  ['7. Participación', [['comite','comite','Comité Paritario y actas']]],
+  ['Archivo', [['biblio','docs','Biblioteca'], ['emitidos','docs','Documentos emitidos'], ['hist','historial','Historial de cambios']]]
 ];
 function modActivo(){
   if (tab==='inicio') return 'resumen'; if (tab==='evaluar') return 'evaluar'; if (tab==='matriz') return 'matriz';
@@ -6048,7 +6191,7 @@ function irModulo(k){
   if (k==='admin'){ irA('admin'); return; }
   if (k==='ficha'){ abrirCentro(cfg.centro); return; }
   if (k==='resumen') return irA('inicio');
-  if (k==='evaluar' || k==='matriz' || k==='personal' || k==='emitir' || k==='emitidos' || k==='inv' || k==='mapa' || k==='indic' || k==='hist' || k==='comite') return irA(k);
+  if (k==='evaluar' || k==='matriz' || k==='personal' || k==='emitir' || k==='emitidos' || k==='inv' || k==='mapa' || k==='indic' || k==='hist' || k==='comite' || k==='importar' || k==='biblio') return irA(k);
   subMed = {programa:'programa', medidas:'medidas', insp:'insp', obs:'obs'}[k] || 'medidas';
   irA('medidas');
 }
