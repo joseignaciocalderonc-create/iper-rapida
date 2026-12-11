@@ -646,7 +646,7 @@
 <input type="file" id="archInv" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*,application/pdf" class="hidden">
 
 <div class="overlay" id="busy" role="status" aria-live="polite"><div class="box"><div class="spin"></div><b id="busyTxt">Analizando…</b><div class="muted" id="busySub" style="margin-top:6px"></div>
-  <div class="prog hidden" id="busyProg"><div class="pt"><i id="busyBar"></i></div><span id="busyPct">0%</span></div></div></div>
+  <div class="prog hidden" id="busyProg"><div class="pt"><i id="busyBar"></i></div><span id="busyPct">0%</span></div><div class="muted hidden" id="busyT" style="margin-top:10px;font-size:13px"></div><button class="btn ghost hidden" id="busyStop" type="button" style="margin-top:10px;width:100%">Dejar de esperar</button></div></div>
 <div class="sheet" id="sheet" onclick="if(event.target===this && !this.dataset.fijo)cerrarSheetFondo()"><div class="pane" id="sheetPane" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1922,7 +1922,7 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '36.1';
+var VERSION_APP = '36.2';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -2431,7 +2431,26 @@ function conDeshacer(msg, deshacer, confirmar){
   var t = setTimeout(function(){ if (!hecho){ hecho = true; if (confirmar) confirmar(); } }, 5500);
   toast(msg, 5500, 'Deshacer', function(){ if (hecho) return; hecho = true; clearTimeout(t); deshacer(); });
 }
-function busy(on,t,s){ busyOn = !!on; mantenerPantalla(busyOn); $('busy').classList.toggle('on',busyOn); if(t)$('busyTxt').textContent=t; $('busySub').textContent=s||''; if(!busyOn) progFin(); }
+function busy(on,t,s){ var antes = busyOn; busyOn = !!on; mantenerPantalla(busyOn); $('busy').classList.toggle('on',busyOn); if(t)$('busyTxt').textContent=t; $('busySub').textContent=s||''; if(!busyOn) progFin(); relojBusy(busyOn, antes); }
+/* Reloj de espera: muestra cuánto lleva y, si tarda mucho, permite dejar de esperar. */
+var BUSY_T = {t0:0, iv:null};
+function relojBusy(on, yaEstaba){
+  var tx = $('busyT'), bt = $('busyStop'); if (!tx) return;
+  if (!on){ clearInterval(BUSY_T.iv); BUSY_T.iv = null; tx.classList.add('hidden'); bt.classList.add('hidden'); return; }
+  if (yaEstaba && BUSY_T.iv) return;
+  BUSY_T.t0 = Date.now(); clearInterval(BUSY_T.iv);
+  BUSY_T.iv = setInterval(function(){
+    var sg = Math.round((Date.now()-BUSY_T.t0)/1000); if (sg < 15) return;
+    var mm = Math.floor(sg/60)+':'+('0'+sg%60).slice(-2);
+    tx.textContent = 'Lleva '+mm+'. '+(sg < 90 ? 'Leer un archivo con la IA gratuita puede tardar hasta 2 minutos. No cierres la app.' : 'Está tardando más de lo normal: la IA de Google puede estar saturada.');
+    tx.classList.remove('hidden'); bt.classList.toggle('hidden', sg < 90);
+  }, 1000);
+}
+function dejarDeEsperar(){
+  Object.keys(enCurso).forEach(function(k){ var j = enCurso[k]; j.hecho = true; delete enCurso[k]; if (j.rej) j.rej(new Error('Dejaste de esperar. No se guardó nada de este paso. Intenta de nuevo en unos minutos; si el archivo es largo, sube solo las páginas que necesitas.')); });
+  busy(false);
+}
+document.addEventListener('click', function(e){ if (e.target && e.target.id==='busyStop') dejarDeEsperar(); });
 function fecha(s){ if(!s) return ''; var d=new Date(s); return isNaN(d)?'':('0'+d.getDate()).slice(-2)+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+d.getFullYear(); }
 function fechaHora(s){ var d=new Date(s); return isNaN(d)?'':fecha(s)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
 function hace(ms){ var m = Math.round((Date.now()-ms)/60000); return m<1?'recién':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'; }
