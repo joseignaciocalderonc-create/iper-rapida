@@ -85,6 +85,10 @@
   .steps span{flex:1;height:4px;border-radius:9px;background:var(--line)} .steps span.on{background:var(--brand)}
   .pasos-t{font-size:13px;color:var(--muted);margin:0 0 4px}
   .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .mapa-wrap svg{width:calc(100% * var(--z,1)) !important;max-width:none}.mapa-wrap.zoom{overflow:auto;max-height:78vh}
+  .fmt-it{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:start;margin:6px 0}.fmt-it select{width:auto;margin:0}.fmt-it textarea{margin:0}
+  .cmp{font-weight:700;font-size:12.5px;white-space:nowrap}.cmp.peor{color:#B91C1C}.cmp.mejor{color:#15803D}
+  .cal-d{flex:0 0 42px;height:42px;margin:0 10px;border-radius:10px;background:#EEF2FF;color:#1E3A8A;display:flex;align-items:center;justify-content:center;font-size:17px}.cal-d.venc{background:#FDE2E2;color:#9B1C1C}
   .pasos-imp{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:2px 0 12px;flex-wrap:wrap;color:#334155}
   .pasos-imp b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#1E3A8A;color:#fff;align-items:center;justify-content:center;font-size:12px}.pasos-imp b.off{background:#CBD5E1}.pasos-imp span{opacity:.5}
   .list .li.sel{border-color:#1E3A8A;box-shadow:0 0 0 2px #1E3A8A inset}
@@ -638,6 +642,7 @@
 <input type="file" id="fotoMapa" accept="image/*" class="hidden">
 <input type="file" id="archImp" class="hidden">
 <input type="file" id="archBib" class="hidden">
+<input type="file" id="archFmt" class="hidden">
 <input type="file" id="archInv" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*,application/pdf" class="hidden">
 
 <div class="overlay" id="busy" role="status" aria-live="polite"><div class="box"><div class="spin"></div><b id="busyTxt">Analizando…</b><div class="muted" id="busySub" style="margin-top:6px"></div>
@@ -1917,7 +1922,7 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '35.0';
+var VERSION_APP = '36.1';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -2058,7 +2063,7 @@ var cfg = Object.assign({empresa:'', centro:'', respEjec:'', respSeg:'', aprobad
 var SRV = {catalogo:[], listas:{}, avisosActivos:false, version:0, usuario:null, logo:'', centros:[]};
 var CATMAP = {};
 var tab = 'centros', paso = 1, tabPrev = 'centros', filtroCentros = '', verCumplOk = false;
-var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa','indic','hist','comite','importar','biblio'];
+var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa','indic','hist','comite','importar','biblio','formatos','equipo','cal'];
 var borradores = cargarBorradores();
 var cur = null;
 var datos = {tareas:null, medidas:null, panel:null, usuarios:null, cumpl:null, personal:null, programa:null, insp:null};
@@ -2493,7 +2498,7 @@ function render(keepScroll){
   document.body.classList.toggle('con-nav', enCentro);
   document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===tab); });
   $('btnAjustes').classList.toggle('on', tab==='ajustes');
-  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='importar'?renderImportar():tab==='biblio'?renderBiblio():tab==='admin'?renderAdmin():[renderAjustes(),''];
+  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='importar'?renderImportar():tab==='biblio'?renderBiblio():tab==='formatos'?renderFormatos():tab==='equipo'?renderEquipo():tab==='cal'?renderCal():tab==='admin'?renderAdmin():[renderAjustes(),''];
   $('app').innerHTML = (enDemo() && tab!=='acceso' ? bannerDemo() : '') + r[0];
   $('barIn').innerHTML = r[1]; $('bar').classList.toggle('hidden', !r[1]);
   pintarCabecera(); pintarMenu();
@@ -2532,7 +2537,7 @@ function irA(t){
   if (t==='admin'){ datos.admin = null; run('adminCuentas').then(function(r){ datos.admin = r; if (tab==='admin') render(true); }).catch(function(e){ toast(e.message); }); }
   if (t==='evaluar' && !cur){ var l = listaBorradores().filter(enEsteCentro); if (l.length) { abrirBorrador(l[0].bid); return; } nuevaEvaluacion(); return; }
   tab=t;
-  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='indic') cargarIndic(); if (t==='biblio') cargarBiblio(); if (t==='importar' && IMP && IMP.paso===3) IMP = null; if (t==='comite' && !ACTA) cargarComite(); if (t==='hist' && cfg.centro && online()){ datos.hist = null; run('listarHistorial', cfg.centro).then(function(r){ datos.hist = r; if (tab==='hist') render(true); }).catch(function(e){ datos.hist = []; toast(e.message); }); } if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
+  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='indic') cargarIndic(); if (t==='biblio') cargarBiblio(); if (t==='formatos' && !FMT) cargarFormatos(); if (t==='equipo') cargarEquipo(); if (t==='cal') cargarCal(); if (t==='importar' && IMP && IMP.paso===3) IMP = null; if (t==='comite' && !ACTA) cargarComite(); if (t==='hist' && cfg.centro && online()){ datos.hist = null; run('listarHistorial', cfg.centro).then(function(r){ datos.hist = r; if (tab==='hist') render(true); }).catch(function(e){ datos.hist = []; toast(e.message); }); } if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
   if (t==='ajustes' && puede('admin') && modo()!=='gas' && !(SRV.usuario && SRV.usuario.tipo==='cuenta')) cargarUsuarios();
   render();
 }
@@ -2585,7 +2590,7 @@ function renderCentros(){
       var lugar = (c.ficha||{}).comuna || c.direccion || '';
       var meta = (c.tareas ? c.tareas+(c.tareas===1?' tarea':' tareas')+(c.actualizado?', actualizado el '+fecha(c.actualizado):'') : 'Sin tareas evaluadas');
       return '<button class="li" data-abrirc="'+esc(c.id)+'"><span class="fi">'+ico('carpeta')+'</span><span class="tx"><b>'+esc(c.nombre)+'</b><span>'+esc((rs==='★ Favoritas'?c.razonSocial+'. ':'')+(lugar?lugar+'. '+meta:meta))+'</span></span>'+
-        '<span class="estrella'+(esFav(c.id)?' on':'')+'" data-fav="'+esc(c.id)+'" role="button" aria-label="'+(esFav(c.id)?'Quitar de favoritas':'Marcar como favorita')+'">'+(esFav(c.id)?'★':'☆')+'</span>'+
+        (c.compartida?'<span class="bdg blue sm" style="margin-right:4px">Compartida</span>':'')+'<span class="estrella'+(esFav(c.id)?' on':'')+'" data-fav="'+esc(c.id)+'" role="button" aria-label="'+(esFav(c.id)?'Quitar de favoritas':'Marcar como favorita')+'">'+(esFav(c.id)?'★':'☆')+'</span>'+
         (enCurso?'<span class="st st-Revisada">'+enCurso+' en curso</span>':'')+'<span class="chev">'+ico('chev')+'</span></button>';
     }).join('')+'</div>';
   }).join('') || '<div class="empty">Ninguna instalación coincide con la búsqueda.</div>';
@@ -3614,7 +3619,10 @@ function nuevaInspeccion(){
     '<div class="list">'+
     '<div class="li" data-g="plmat"><span class="fi ok-i si" style="background:var(--act-soft);color:var(--brand)">'+ico('matriz')+'</span><span class="tx"><b class="wrap">Desde la matriz de riesgos</b><span>Verifica las medidas y EPP de un puesto</span></span><span class="chev">'+ico('chev')+'</span></div>'+
     INSP_PLANTILLAS.map(function(p){ return '<div class="li" data-g="pl:'+p.id+'"><span class="tx"><b class="wrap">'+esc(p.t)+'</b><span>'+p.i.length+' ítems</span></span><span class="chev">'+ico('chev')+'</span></div>'; }).join('')+
-    '<div class="li" data-g="pl:blanco"><span class="tx"><b class="wrap">Lista en blanco</b><span>Escribo mis propios ítems</span></span><span class="chev">'+ico('chev')+'</span></div></div>');
+    '<div class="li" data-g="pl:blanco"><span class="tx"><b class="wrap">Lista en blanco</b><span>Escribo mis propios ítems</span></span><span class="chev">'+ico('chev')+'</span></div></div><div id="plCli"></div>');
+  if (online()) run('listarPlantillas', cfg.centro, 'checklist').then(function(L){ var el = $('plCli'); if (!el) return;
+    el.innerHTML = '<div class="sec-t">Formatos del cliente</div>'+(L.length ? '<div class="list">'+L.map(function(p){ return '<div class="li" data-x="fmtinsp:'+p.id+'"><span class="fi">'+ico('inspeccion')+'</span><span class="tx"><b class="wrap">'+esc(p.nombre)+'</b><span>'+(p.codigo?esc(p.codigo)+' · ':'')+(p.items||0)+' ítems</span></span><span class="chev">'+ico('chev')+'</span></div>'; }).join('')+'</div>' :
+      '<p class="muted" style="font-size:13px">¿El cliente tiene su propio checklist? Súbelo en Formatos del cliente y aparecerá aquí.</p>'); }).catch(function(){});
 }
 function iniciarInsp(o){ INSP = Object.assign({tipo:'inspeccion', fecha:hoyIso(), lugar:'', comentario:'', items:[]}, o); INSP_FOTOS = {}; guardarInsp(); cerrarSheet(); subMed = INSP.tipo==='observacion' ? 'obs' : 'insp'; if (tab!=='medidas') irA('medidas'); else render(); }
 function elegirPlantilla(id){
@@ -3640,6 +3648,7 @@ function iniciarObs(i){
 }
 function renderInspeccion(){
   var X = INSP, obs = X.tipo==='observacion', R = obs ? [['S','Segura','r-ok'],['R','Riesgosa','r-mal'],['NA','N/A','r-na']] : [['C','Cumple','r-ok'],['NC','No cumple','r-mal'],['NA','N/A','r-na']];
+  if (X.cliente){ var ET = X.cliente.etiquetas||{}; R = [['C',ET.ok||'Cumple','r-ok'],['NC',ET.mal||'No cumple','r-mal'],['NA',ET.na||'N/A','r-na']]; }
   var resp = personasCentro().map(function(p){ return '<option value="'+esc(p.nombre)+'">'; }).join('');
   var hechos = X.items.filter(function(x){ return x.res; }).length;
   var h = '<h2>'+(obs?'Observación de conducta':'Inspección')+'</h2><p class="sub">Responde cada ítem. Lo que marques se guarda en el teléfono aunque salgas de la app.</p>'+
@@ -3648,14 +3657,16 @@ function renderInspeccion(){
       lab('Tarea observada')+'<input type="text" data-gi="tarea" value="'+esc(X.tarea||'')+'" placeholder="Ej.: Carga de camiones">'+'<p class="muted" style="font-size:13px;margin:6px 0 0">No anotes nombres: se registra el puesto y la conducta.</p>'
       : lab('Área o lugar')+'<input type="text" data-gi="lugar" value="'+esc(X.lugar||'')+'" placeholder="Ej.: Bodega de materiales">')+
     lab('Fecha')+'<input type="date" data-gi="fecha" value="'+esc(X.fecha)+'"></div>';
+  if (X.cliente) h += '<div class="card"><div class="lbl"><b>Formato del cliente'+(X.cliente.codigo?' · '+esc(X.cliente.codigo):'')+(X.cliente.version?' '+esc(X.cliente.version):'')+'</b></div>'+(X.cliente.campos||[]).map(function(f, i){ return lab(f.nombre)+'<input type="text" data-gi="ccampo:'+i+'" value="'+esc(f.valor||'')+'">'; }).join('')+'</div>';
   h += '<datalist id="dlResp">'+resp+'</datalist>';
   var grupo = null;
   X.items.forEach(function(x, k){
     var mal = x.res==='NC' || x.res==='R';
+    if (X.cliente && x.grupo && x.grupo!==grupo){ grupo = x.grupo; h += '<div class="grp">'+esc(x.grupo)+'</div>'; }
     h += '<div class="card insp-it'+(mal?' mal':'')+'" id="it'+k+'">'+
       (X.plantilla==='blanco' || x.nuevo ? '<div class="lbl"><input type="text" data-gi="txt:'+k+'" value="'+esc(x.txt)+'" placeholder="Ítem a verificar" style="flex:1"><button class="x" data-g="idel:'+k+'" aria-label="Quitar ítem">×</button></div>'
         : '<div class="lbl" style="align-items:flex-start"><div class="rname" style="flex:1">'+(k+1)+'. '+esc(x.txt)+'</div><button class="x" data-g="idel:'+k+'" aria-label="Quitar ítem">×</button></div>')+
-      '<div class="seg insp-res">'+R.map(function(r){ return '<button data-g="ires:'+k+':'+r[0]+'" class="'+(x.res===r[0]?'on '+r[2]:'')+'">'+r[1]+'</button>'; }).join('')+'</div>';
+      (x.tipo==='dato' ? '<input type="text" data-gi="valor:'+k+'" value="'+esc(x.valor||'')+'" placeholder="Dato o medición">' : '<div class="seg insp-res">'+R.map(function(r){ return '<button data-g="ires:'+k+':'+r[0]+'" class="'+(x.res===r[0]?'on '+r[2]:'')+'">'+r[1]+'</button>'; }).join('')+'</div>');
     if (x.res && x.res!=='NA') h += '<textarea data-gi="obs:'+k+'" rows="2" placeholder="Observación (opcional)" style="margin-top:10px">'+esc(x.obs||'')+'</textarea>';
     if (x.res) h += '<div class="acts" style="align-items:center">'+(INSP_FOTOS[k]?'<img class="insp-th" src="'+INSP_FOTOS[k].thumb+'" alt="Foto del ítem"><button class="chip" data-g="ifq:'+k+'">Quitar foto</button>':'<button class="chip" data-g="ifoto:'+k+'">'+ico('foto')+'Agregar foto</button>')+'</div>';
     if (mal){
@@ -3682,6 +3693,8 @@ function renderInspeccion(){
 }
 function setInsp(campo, v){
   var a = campo.split(':'), k = a[1]!=null ? +a[1] : null;
+  if (a[0]==='ccampo'){ INSP.cliente.campos[k].valor = v; guardarInsp(); return; }
+  if (a[0]==='valor'){ var iv = INSP.items[k]; if (iv){ iv.valor = v; iv.res = String(v).trim() ? 'D' : ''; } guardarInsp(); return; }
   if (k==null){ if (campo==='enviar') INSP.enviar = v; else INSP[campo] = v; }
   else { var it = INSP.items[k]; if (!it) return; if (a[0]==='med') { it.medida = v; guardarInsp(); return render(true); } it[a[0]] = v; }
   guardarInsp();
@@ -5442,8 +5455,9 @@ function renderMapaEditor(){
   h += lab('Nombre del mapa (área o lugar)')+'<input type="text" data-mp="nombre" value="'+esc(M.nombre||'')+'">';
   h += '<div class="toggle" style="margin:12px 0 8px"><button data-g="mapmodo:riesgos" class="'+(MAPA_MODO==='riesgos'?'on':'')+'">Mover riesgos</button><button data-g="mapmodo:zonas" class="'+(MAPA_MODO==='zonas'?'on':'')+'">Editar zonas</button></div>';
   h += '<div class="pista">'+(MAPA_MODO==='zonas'?'Arrastra una zona para moverla y su esquina azul para cambiar el tamaño. Tócala para cambiar el nombre o eliminarla.':'Arrastra cada símbolo a su lugar. Tócalo para ver el riesgo o quitarlo. Arriba a la izquierda van los riesgos de todo el lugar.')+'</div>';
-  h += '<div class="mapa-wrap'+(MAPA_FULL?' full':'')+'" id="mapaWrap">'+mapaSvg(false)+(MAPA_FULL?'<button class="btn mapa-cerrar" data-g="mapfull">Cerrar</button>':'')+'</div>';
+  h += '<div class="mapa-wrap'+(MAPA_FULL?' full':'')+(MAPA_ZOOM>1?' zoom':'')+'" id="mapaWrap" style="--z:'+MAPA_ZOOM+'">'+mapaSvg(false)+(MAPA_FULL?'<button class="btn mapa-cerrar" data-g="mapfull">Cerrar</button>':'')+'</div>';
   h += '<div class="acts">'+(MAPA_MODO==='zonas'?'<button class="chip" data-g="mapzadd">'+ico('mas')+'Agregar zona</button>':'')+
+    '<button class="chip" data-x="mapz:menos" aria-label="Alejar">−</button><button class="chip" data-x="mapz:mas" aria-label="Acercar">+</button><button class="chip" data-x="mapz:0">Ajustar</button>'+
     '<button class="chip" data-g="mapfull">'+ico('ojo')+'Pantalla completa</button><button class="chip" data-g="mapauto">'+ico('rehacer')+'Ubicar riesgos automáticamente</button>'+
     (M.fondo?'<button class="chip" data-g="mapfondo">'+(M.verFondo!==false?'Ocultar foto de fondo':'Mostrar foto de fondo')+'</button>':'')+
     '<button class="chip" data-g="mapfoto">'+ico('foto')+(M.fondo?'Cambiar foto de fondo':'Agregar plano o foto de fondo')+'</button></div>';
@@ -5473,7 +5487,9 @@ function mapaGuardar(silencio){
     var verF = M.verFondo; MAPA = r; MAPA.verFondo = verF; MAPA._sucio = false; datos.mapas = null; datos.cumpl = null;
     if (!silencio){ busy(false); toast('Mapa guardado.'); render(true); }
     return r;
-  }).catch(function(e){ if (!silencio) busy(false); toast(e.message); throw e; });
+  }).catch(function(e){ if (!silencio) busy(false);
+    if (!navigator.onLine || /fetch|network|conexi|señal|sin red/i.test(e.message)){ marcarPendiente('mapa'); toast('Sin señal: el mapa quedó guardado en el teléfono y se enviará solo al volver la conexión.', 6000); return; }
+    toast(e.message); throw e; });
 }
 function mapaPng(){
   return new Promise(function(ok, ko){
@@ -5523,6 +5539,7 @@ document.addEventListener('pointermove', function(e){
 });
 document.addEventListener('pointerup', function(e){
   if (!ARR) return; var A0 = ARR; ARR = null;
+  if (A0.t==='s') MAPA_SEL = {t:'s', i:A0.i};
   if (!A0.mov){ if (A0.t==='z') return editarZona(A0.id); if (A0.t==='s') return verSimbolo(A0.i); return; }
   if (A0.t==='s'){ var sm = MAPA.simbolos[A0.i], A = A0.A || areaMapa(); sm.zona = zonaEn(A.x+sm.x*A.w, A.y+sm.y*A.h); sm.manual = true; if (sm.zona==='T'){ sm.x = 0; sm.y = 0; } else { sm.x = Math.max(0.02, Math.min(0.98, sm.x)); sm.y = Math.max(0.02, Math.min(0.98, sm.y)); } }
   mapaLocal(); render(true);
@@ -5587,7 +5604,7 @@ function manejarMapa(c, a){
 }
 
 /* ======================= v34: confianza, terreno y gestión ======================= */
-var V34 = '35';
+var V34 = '36';
 /* ---------- Cola de envíos sin señal ---------- */
 var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
 function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
@@ -5701,7 +5718,7 @@ function cargarIndic(){ if (!cfg.centro || !online()) return; datos.indic = null
     .catch(function(e){ datos.indic = {error:e.message}; if (tab==='indic') render(true); }); }
 function num(v){ return String(v==null?'—':v).replace('.', ','); }
 function graficoIndic(I){
-  var M = I.mensual.slice(0, Math.max(1, I.meses)), mx = Math.max(1, Math.max.apply(null, M.map(function(m){ return m.dias; }))), W = 720, H = 300, x0 = 60, y0 = 60, ah = 180, paso = (W-x0-20)/12;
+  var M = I.mensual.slice(0, Math.max(1, I.meses)), mx = Math.max(4, Math.ceil(Math.max.apply(null, M.map(function(m){ return m.dias; }))/4)*4), W = 720, H = 300, x0 = 60, y0 = 60, ah = 180, paso = (W-x0-20)/12;
   var s = '<svg xmlns="http://www.w3.org/2000/svg" id="indSvg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="font-family:Arial,sans-serif;background:#fff;max-width:100%;height:auto">'+
     '<text x="16" y="26" font-size="20" font-weight="700" fill="#0F172A">Días perdidos por mes, '+I.anio+'</text>'+
     '<text x="16" y="48" font-size="15" fill="#475569">Sobre la barra: accidentes con tiempo perdido</text>';
@@ -5730,6 +5747,7 @@ function renderIndic(){
   h += '<div class="mapa-wrap" style="padding:6px">'+graficoIndic(I)+'</div>';
   h += '<div class="filas">'+[['Accidentes con tiempo perdido',T.ctp],['Accidentes sin tiempo perdido',T.stp],['Días perdidos',T.dias],['Accidentes de trayecto (no suman a las tasas)',T.trayecto],['Accidentes fatales',T.fatales],['Enfermedades profesionales calificadas',T.ep]].map(function(r){
     return '<div class="fila"><span class="tx"><b>'+r[0]+'</b></span><span style="font-weight:800;font-size:18px;margin-right:14px">'+r[1]+'</span></div>'; }).join('')+'</div>';
+  h += bloqueIndic36(I);
   h += '<p class="muted" style="font-size:12.5px">Horas-persona estimadas: '+(I.hh||0).toLocaleString('es-CL')+' ('+I.meses+' mes(es)). Para que las cifras sean completas, registra cada accidente como investigación con sus días de reposo. Contrasta con los registros de tu organismo administrador.</p>';
   var bar = puede('evaluador') ? '<button class="btn" data-x="indemitir">'+ico('emitir')+'Emitir reporte para la gerencia (PDF y Word)</button>' : '';
   return [h, bar];
@@ -5866,6 +5884,14 @@ function bloqueAjustes34(){
 
 /* ---------- Aviso de novedades (una vez por versión) ---------- */
 var NOVEDADES = [
+  ['Abrir tus documentos','Los PDF y Word ahora se descargan desde la app con tu cuenta: ya no hace falta pedir acceso en Google Drive.'],
+  ['Formatos del cliente','Menú → 5 → Formatos del cliente: sube el checklist o el Word del mandante. El checklist se elige al inspeccionar y el Word se completa idéntico al original.'],
+  ['Importaciones grandes','Las matrices largas se leen por partes, con avance. Si se agota el cupo de la IA, continúas donde quedó. La nómina en PDF o foto se lee sin IA, y se aceptan .xls y .doc antiguos.'],
+  ['Equipo de la instalación','Menú → 1 → Equipo: da acceso a otra persona experta con su propia cuenta (solo revisar, editar o aprobar).'],
+  ['Calendario de vencimientos','Menú → 3 → Calendario: todo lo que vence, y descarga para Google Calendar con aviso el día anterior.'],
+  ['Indicadores comparados','Comparación con el año anterior, tasas del organismo administrador y registro rápido de accidentes.'],
+  ['Sin señal','Investigaciones y mapas hechos sin señal se guardan en el teléfono y se envían solos al volver la conexión.'],
+  ['Mapa en computador','Zoom con + y −, y flechas del teclado para mover el símbolo elegido (Suprimir lo quita).'],
   ['Importar tus archivos','Menú → Inicio → Importar mis archivos: nómina, matriz IPER, checklists ya hechos, programa, plan de acción, investigaciones y registros de IRL o EPP pasan a los formatos de la app. Siempre ves una vista previa antes de guardar.'],
   ['Menú ordenado por pasos','Del 1 al 7, en el orden en que se implementa la gestión preventiva en una empresa: datos base, riesgos, planificación, información, terreno, accidentes y participación.'],
   ['Biblioteca','PTS, procedimientos, reglamentos, HDS y archivos importados de cada instalación, en un solo lugar (menú → Archivo).'],
@@ -6024,7 +6050,7 @@ document.addEventListener('click', function(e){
 /* ======================= v35: Importar archivos del asesor y biblioteca ======================= */
 var TIPOS_IMP = [
   ['auto','Que la app lo detecte','Sube el archivo y la app reconoce qué es.','buscar'],
-  ['nomina','Nómina de personas trabajadoras','Excel o CSV con RUT, nombre, cargo y fecha de ingreso. No se envía a la IA.','personas'],
+  ['nomina','Nómina de personas trabajadoras','Excel, CSV, PDF o foto con RUT, nombre y cargo. Nunca se envía a la IA: el PDF o la foto se leen con el lector de texto de Google Drive.','personas'],
   ['matriz','Matriz IPER existente','Excel, Word, PDF o foto. Se convierte a la metodología de la app y queda en borrador para validar.','matriz'],
   ['checklist','Checklist o inspección ya realizada','Con sus respuestas. Queda registrada como inspección y los "no cumple" pasan a Medidas.','inspeccion'],
   ['programa','Programa o plan de trabajo','Las actividades se agregan al programa de trabajo con sus fechas.','programa'],
@@ -6048,7 +6074,7 @@ function renderImportar(){
   if (IMP.paso===1){
     h += '<div class="pasos-imp"><b>1</b> Elige qué es <span>›</span> <b class="off">2</b> Revisa <span>›</span> <b class="off">3</b> Guarda</div>';
     h += '<div class="list">'+TIPOS_IMP.map(function(t){ return '<button class="li'+(IMP.tipo===t[0]?' sel':'')+'" data-x="imptipo:'+t[0]+'"><span class="fi">'+ico(t[3])+'</span><span class="tx"><b class="wrap">'+t[1]+'</b><span>'+t[2]+'</span></span>'+(IMP.tipo===t[0]?'<span class="bdg ok sm">Elegido</span>':'')+'</button>'; }).join('')+'</div>';
-    h += '<div class="pista" style="margin-top:12px">Formatos: Excel (.xlsx), CSV, Word (.docx), PDF o foto. Hasta 10 MB. Los archivos .xls y .doc antiguos: guárdalos como .xlsx o .docx. El archivo original queda guardado en la biblioteca de la instalación.</div>';
+    h += '<div class="pista" style="margin-top:12px">Formatos: Excel (.xlsx, .xls, .ods), CSV, Word (.docx, .doc, .odt, .rtf), PowerPoint, PDF o foto. Hasta 10 MB. Los formatos antiguos se convierten solos; si el archivo no sirve, la app te dice qué hacer. El archivo original queda guardado en la biblioteca de la instalación.</div>';
     return [h, '<button class="btn" data-x="impelegir">'+ico('subir')+'Elegir archivo</button>'];
   }
   if (IMP.paso===3){
@@ -6092,12 +6118,40 @@ function renderImportar(){
   else if (r.tipo==='registros') h += it.map(function(x, k){ return fila(k, '<label class="imp-chk">'+iC('items.'+k+'.incluir')+'<b>'+esc(x.nombre||x.rut)+'</b> · '+esc(x.rut)+'</label><div class="grid2"><div>'+iS('items.'+k+'.doc', [['','Elige el documento']].concat(Object.keys(r.docs).map(function(d){ return [d, r.docs[d]]; })))+'</div><div>'+iI('items.'+k+'.fecha','','date')+'</div></div>'+aviso(x), x.incluir===false?' off':''); }).join('');
   return [h, '<button class="btn sec" style="flex:0 0 34%" data-x="impvolver">Volver</button><button class="btn" data-x="impguardar">'+ico('ok')+'Guardar en la app</button>'];
 }
+var ACEPTA_ARCH = '.xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt,.docx,.doc,.odt,.rtf,.pptx,.ppt,.odp,.pdf,image/*,.heic,.heif';
+/** Revisa el archivo antes de subirlo. Devuelve '' si sirve o el motivo y qué hacer. */
+function revisarArchivo(file, uso){
+  var n = String(file.name||'').toLowerCase(), ext = n.indexOf('.')>=0 ? n.split('.').pop() : '', ok;
+  if (file.size > 10*1024*1024) return 'El archivo pesa '+(file.size/1048576).toFixed(1)+' MB y el máximo es 10 MB. Divídelo en partes, o si es un PDF escaneado, escanéalo en calidad normal (no alta).';
+  if (!file.size) return 'El archivo está vacío. Revisa que se haya descargado completo y vuelve a intentarlo.';
+  if (uso==='word') ok = /^(docx|doc|odt|rtf)$/.test(ext);
+  else ok = /^(xlsx|xlsm|xls|ods|csv|tsv|txt|docx|doc|odt|rtf|pptx|ppt|odp|pdf|jpe?g|png|webp|heic|heif)$/.test(ext) || /^image\//.test(file.type||'');
+  if (ok) return '';
+  if (uso==='word' && /^(pdf|jpe?g|png|webp|heic|heif)$/.test(ext)) return 'Para rellenar un formato, la app necesita el documento en Word (.docx, .doc, .odt o .rtf). Un PDF o una foto no se pueden rellenar. Pide el Word a la empresa, o usa "Checklist propio" si es una lista de verificación.';
+  if (uso==='word' && /^(xlsx|xls|ods|csv)$/.test(ext)) return 'Es un Excel. Si es una lista de verificación, súbelo en "Checklist propio". La plantilla Word necesita un documento de Word.';
+  if (/^(zip|rar|7z)$/.test(ext)) return 'Es un archivo comprimido. Descomprímelo en tu computador y sube el archivo que viene adentro.';
+  if (/^(pages|numbers|key)$/.test(ext)) return 'Es un archivo de Apple (.'+ext+'). Ábrelo y usa Archivo → Exportar a → Excel, Word o PDF, y sube ese archivo.';
+  if (/^(mp4|mov|avi|3gp|mkv|mp3|m4a|ogg|opus|wav)$/.test(ext)) return 'Es un video o audio y la app no puede leerlo. Sube una foto, un PDF, un Excel o un Word.';
+  if (/^(dwg|dxf)$/.test(ext)) return 'Es un plano de AutoCAD. Expórtalo como PDF o imagen y súbelo de nuevo.';
+  if (/^(msg|eml)$/.test(ext)) return 'Es un correo guardado. Descarga el archivo adjunto del correo y súbelo.';
+  return 'La app no puede leer '+(ext?'archivos .'+ext:'este archivo')+'. Guárdalo como Excel, Word, PowerPoint, PDF o foto y vuelve a subirlo.';
+}
+function avisoFormato(msg){
+  abrirSheet('<h2>Este archivo no se puede usar</h2><p style="margin:8px 0 12px">'+esc(msg)+'</p>'+
+    '<div class="pista">Formatos que acepta la app: Excel (.xlsx, .xls, .ods), CSV, Word (.docx, .doc, .odt, .rtf), PowerPoint (.pptx, .ppt), PDF y fotos (JPG, PNG, HEIC). Hasta 10 MB. Los formatos antiguos se convierten solos.</div>'+
+    '<div style="height:12px"></div><button class="btn" onclick="cerrarSheet()">Entendido</button>');
+}
 function impLeer(file){
+  var mal = revisarArchivo(file, 'todo'); if (mal) return avisoFormato(mal);
   leerArchivoB64(file).then(function(data){
     IMP.a = {nombre:file.name, mime:file.type || '', data:data};
-    busy(true,'Leyendo el archivo…', IMP.tipo==='nomina'||IMP.tipo==='registros' ? 'Sin IA: se reconocen las columnas' : 'La IA reconoce los datos; puede tardar un minuto');
-    return run('importarLeer', cfg.centro, IMP.tipo, IMP.a);
-  }).then(function(r){ busy(false); IMP.r = r; IMP.paso = 2; render(); }).catch(function(e){ busy(false); toast(e.message, 8000); });
+    var grande = ['auto','matriz','checklist','programa','medidas'].indexOf(IMP.tipo)>=0 && /\.(xlsx|xlsm|xls|ods|csv|tsv|docx|doc|odt|rtf|txt)$/i.test(file.name);
+    return (grande ? impLeerGrande() : Promise.resolve(false)).then(function(dividido){
+      if (dividido) return null;
+      busy(true,'Leyendo el archivo…', IMP.tipo==='nomina'||IMP.tipo==='registros' ? 'Sin IA: se reconocen las columnas o el texto' : 'La IA reconoce los datos; puede tardar un minuto');
+      return run('importarLeer', cfg.centro, IMP.tipo, IMP.a);
+    });
+  }).then(function(r){ if (!r) return; busy(false); IMP.r = r; if (r.marcadas){ r.sel = {}; r.marcadas.forEach(function(id){ r.sel[id] = true; }); } IMP.paso = 2; render(); }).catch(function(e){ busy(false); toast(e.message, 8000); });
 }
 function impGuardar(){
   var r = IMP.r, d = {items:r.items, cabecera:r.cabecera, categoria:r.categoria || (r.categorias||[])[0], modo:r.modo, registro:r.registro};
@@ -6134,9 +6188,9 @@ function renderBiblio(){
 }
 document.addEventListener('click', function(e){
   var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x.split(':'), c = a[0];
-  if (!/^(imp|bib)/.test(c)) return; e.preventDefault(); e.stopPropagation();
+  if (!/^(imp(?!cont|clave|cancel)|bib)/.test(c)) return; e.preventDefault(); e.stopPropagation();
   if (c==='imptipo'){ IMP.tipo = a[1]; return render(true); }
-  if (c==='impelegir'){ var i = $('archImp'); i.value = ''; i.accept = IMP.tipo==='nomina' ? '.xlsx,.csv' : '.xlsx,.csv,.docx,.pdf,image/*'; return i.click(); }
+  if (c==='impelegir'){ var i = $('archImp'); i.value = ''; i.accept = ACEPTA_ARCH; return i.click(); }
   if (c==='impvolver'){ IMP.paso = 1; IMP.r = null; return render(); }
   if (c==='impotro'){ IMP = impVacio(); return render(); }
   if (c==='impguardar') return impGuardar();
@@ -6148,14 +6202,255 @@ document.addEventListener('click', function(e){
   if (c==='bibdel'){ return run('eliminarArchivo', a[1]).then(function(L){ datos.biblio = L; render(true); toast('Documento quitado.'); }).catch(function(er){ toast(er.message); }); }
 }, true);
 
+/* ======================= v36: documentos por cuenta, importación por partes, formatos del cliente, equipo, calendario ======================= */
+/* ---------- 1) Abrir PDF y Word desde la app (cada cuenta, sin pedir acceso en Drive) ---------- */
+var RE_DOC_DRIVE = /^https:\/\/(drive\.google\.com\/file\/d\/|docs\.google\.com\/(document|spreadsheets)\/d\/)/;
+function abrirDocumento(url){
+  busy(true,'Descargando el documento…');
+  run('descargarDocumento', url).then(function(r){ busy(false); descargarArchivo(r.nombre, r.mime, r.data, true); toast('Descargado: ábrelo desde la notificación o desde Descargas.', 5000); })
+    .catch(function(e){ busy(false); toast(e.message, 6000); });
+}
+document.addEventListener('click', function(e){
+  var a = e.target.closest && e.target.closest('a[href]'); if (!a || PUBLICO || modo()!=='api') return;
+  if (!RE_DOC_DRIVE.test(a.getAttribute('href')||'')) return;
+  e.preventDefault(); e.stopPropagation(); abrirDocumento(a.getAttribute('href'));
+}, true);
+
+/* ---------- 2) Importaciones grandes por partes, con avance y continuación ---------- */
+var IMP_LOTE = null;
+function impMezclar(acc, r){
+  if (!acc) return r;
+  acc.items = (acc.items||[]).concat(r.items||[]); if (!acc.cabecera && r.cabecera) acc.cabecera = r.cabecera; return acc;
+}
+function impResumen(r){
+  var n = (r.items||[]).length;
+  if (r.tipo==='matriz') return n+' tarea(s) y '+(r.items||[]).reduce(function(s,t){ return s+t.riesgos.length; },0)+' riesgo(s). Quedan en borrador para que las revises y valides.';
+  if (r.tipo==='checklist') return n+' ítem(s), '+(r.items||[]).filter(function(x){ return x.res==='NC'; }).length+' no cumple(n).';
+  if (r.tipo==='programa') return n+' actividad(es) para agregar al programa de trabajo.';
+  return n+' medida(s) para el seguimiento.';
+}
+function impSeguirLote(){
+  var L = IMP_LOTE; if (!L) return;
+  if (L.i >= L.partes){ busy(false); var r = L.acc || {tipo:L.tipo, items:[]}; r.resumen = impResumen(r)+' Leído en '+L.partes+' partes.'; IMP.r = r; IMP.paso = 2; run('importarLimpiar', L.lote).catch(function(){}); IMP_LOTE = null; render(); return; }
+  busy(true,'Leyendo el archivo por partes…','Parte '+(L.i+1)+' de '+L.partes+'. Puedes dejar la app abierta.');
+  run('importarLeerParte', cfg.centro, L.lote, L.i).then(function(r){ L.tipo = r.tipo; L.acc = impMezclar(L.acc, r); L.i++; impSeguirLote(); })
+    .catch(function(e){ busy(false); L.error = e.message; IMP.paso = 1; render();
+      abrirSheet(cabecera('La lectura se detuvo')+'<p>'+esc(e.message)+'</p><p class="muted">Se leyeron '+L.i+' de '+L.partes+' partes. Lo leído no se pierde: continúa cuando quieras (si se agotó el cupo gratuito de la IA, espera unos minutos).</p>'+
+        '<button class="btn" data-x="impcont">Continuar desde la parte '+(L.i+1)+'</button><button class="btn sec" style="margin-top:8px" data-x="impclave">Usar mi propia clave gratuita de IA</button><button class="btn ghost" style="width:100%;margin-top:6px" data-x="impcancel">Cancelar la importación</button>'); });
+}
+function impLeerGrande(){
+  busy(true,'Revisando el tamaño del archivo…');
+  return run('importarPreparar', cfg.centro, IMP.tipo, IMP.a).then(function(p){
+    busy(false);
+    if (!p.partes) return false;
+    IMP_LOTE = {lote:p.lote, partes:p.partes, i:0, tipo:p.tipo, acc:null};
+    abrirSheet(cabecera('Archivo grande')+'<p>Se leerá en <b>'+p.partes+' partes</b> ('+p.partes+' consultas a la IA). Verás el avance parte por parte.</p><p class="muted">Si se agota el cupo gratuito de la IA a mitad de camino, lo leído se guarda y podrás continuar después. Con tu propia clave gratuita de Gemini tienes un cupo solo para ti.</p>'+
+      '<button class="btn" data-x="impcont">Empezar</button><button class="btn sec" style="margin-top:8px" data-x="impclave">Usar mi propia clave gratuita</button>');
+    return true;
+  });
+}
+
+/* ---------- 4) Formatos propios del cliente ---------- */
+var FMT = null;
+function cargarFormatos(){ if (!cfg.centro || !online()) return; datos.formatos = null; run('listarPlantillas', cfg.centro, '').then(function(L){ datos.formatos = L; if (tab==='formatos') render(true); }).catch(function(e){ datos.formatos = []; toast(e.message); }); }
+function fGet(p){ var o = FMT.d; p.split('.').forEach(function(k){ o = o==null?undefined:o[k]; }); return o; }
+function fSet(p, v){ var a = p.split('.'), o = FMT.d; for (var i=0;i<a.length-1;i++) o = o[a[i]]; o[a[a.length-1]] = v; }
+function fI(p, ph){ return '<input type="text" data-fm="'+p+'" value="'+esc(fGet(p)||'')+'" placeholder="'+esc(ph||'')+'">'; }
+function renderFormatos(){
+  if (!cfg.centro) return [sinCentro(),''];
+  var h = '<div class="cab"><div><h2>Formatos del cliente</h2><div class="muted">El checklist o el Word propio de la empresa cliente o del mandante: la app lo usa tal como es.</div></div></div>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  if (FMT && FMT.modo==='checklist') return renderFmtChecklist(h);
+  if (FMT && FMT.modo==='word') return renderFmtWord(h);
+  if (FMT && FMT.modo==='completar') return renderFmtCompletar(h);
+  var L = datos.formatos; if (!L) return [h+cargando(),''];
+  h += '<div class="list menu-acc"><button class="li" data-x="fmtnuevo:checklist">'+ico('inspeccion')+'<span class="tx"><b>Nuevo checklist del cliente</b><span>Sube el formato (Excel, Word, PDF o foto). La IA lo copia fiel al original; tú lo revisas. Después lo eliges al inspeccionar.</span></span></button>'+
+    '<button class="li" data-x="fmtnuevo:word">'+ico('docs')+'<span class="tx"><b>Nuevo formato Word del cliente</b><span>Sube el .docx. La app marca los espacios para completar y después lo rellena: el documento queda idéntico al del cliente.</span></span></button></div>';
+  if (!L.length) h += '<div class="empty">Aún no hay formatos para '+esc((centroInfo(cfg.centro)||{}).razonSocial||'esta empresa')+'. Sirven para todas sus instalaciones.</div>';
+  else h += '<div class="sec-t">Formatos de la empresa</div><div class="filas">'+L.map(function(x){ return '<div class="fila"><span class="fi" style="margin-left:10px">'+ico(x.tipo==='word'?'docs':'inspeccion')+'</span><span class="tx"><b class="wrap">'+esc(x.nombre)+'</b><span class="m">'+(x.tipo==='word'?'Formato Word':'Checklist · '+(x.items||0)+' ítems')+(x.codigo?' · '+esc(x.codigo):'')+'</span><span class="e">'+
+    (x.tipo==='word'?'<button class="chip" data-x="fmtusar:'+x.id+'">Completar</button>':'<button class="chip" data-x="fmtinsp:'+x.id+'">Inspeccionar con este formato</button>')+(puede('validador')?'<button class="chip" data-x="fmtdel:'+x.id+'" style="color:var(--int)">Quitar</button>':'')+'</span></span></div>'; }).join('')+'</div>';
+  return [h, ''];
+}
+function renderFmtChecklist(h){
+  var d = FMT.d;
+  h += '<div class="card"><b>Revisa la plantilla</b><p class="muted" style="margin:4px 0 0;font-size:13px">Debe quedar igual al formato del cliente: corrige lo que la IA haya leído mal.'+(d.notas?' Nota de la IA: '+esc(d.notas):'')+'</p></div>'+
+    lab('Nombre del formato')+fI('nombre')+'<div class="grid2"><div>'+lab('Código del cliente')+fI('codigoCliente','Ej.: SSO-F-012')+'</div><div>'+lab('Versión')+fI('version')+'</div></div>'+
+    lab('Opciones de respuesta del formato')+'<div class="grid3"><div>'+fI('etiquetas.ok','Cumple')+'</div><div>'+fI('etiquetas.mal','No cumple')+'</div><div>'+fI('etiquetas.na','No aplica')+'</div></div>'+
+    lab('Campos de encabezado (uno por línea)')+'<textarea data-fm-l="campos" rows="3">'+esc((d.campos||[]).join('\n'))+'</textarea>';
+  h += (d.secciones||[]).map(function(s, i){ return '<div class="card" style="padding:10px;margin:8px 0">'+lab('Sección '+(i+1))+fI('secciones.'+i+'.titulo')+
+    s.items.map(function(it, k){ return '<div class="fmt-it"><textarea data-fm="secciones.'+i+'.items.'+k+'.txt" rows="2">'+esc(it.txt)+'</textarea><select data-fm="secciones.'+i+'.items.'+k+'.tipo"><option value="eval"'+(it.tipo!=='dato'?' selected':'')+'>Se evalúa</option><option value="dato"'+(it.tipo==='dato'?' selected':'')+'>Dato o medición</option></select><button class="x" data-x="fmtidel:'+i+':'+k+'" aria-label="Quitar">×</button></div>'; }).join('')+
+    '<button class="chip" data-x="fmtiadd:'+i+'">'+ico('mas')+'Agregar ítem</button></div>'; }).join('');
+  return [h, '<button class="btn sec" style="flex:0 0 34%" data-x="fmtsalir">Cancelar</button><button class="btn" data-x="fmtguardar">Guardar plantilla</button>'];
+}
+function renderFmtWord(h){
+  var d = FMT.d;
+  h += '<div class="card"><b>'+esc(d.nombre)+'</b><p class="muted" style="margin:4px 0 0;font-size:13px">'+(d.marcas.length?'El Word ya trae '+d.marcas.length+' marca(s): '+d.marcas.map(function(m){ return '{{'+esc(m)+'}}'; }).join(', ')+'. ':'')+'Marca los espacios que la app debe completar. El resto del documento queda idéntico.</p></div>'+
+    lab('Nombre del formato')+fI('nombre');
+  h += (d.sugerencias||[]).length ? '<div class="sec-t">Espacios para completar sugeridos ('+d.sugerencias.length+')</div>'+d.sugerencias.map(function(s, k){ return '<label class="imp-it imp-chk" style="align-items:flex-start"><input type="checkbox" data-fmsug="'+k+'"'+(s.usar!==false?' checked':'')+'><span><b>{{'+esc(s.marca)+'}}</b> '+esc(s.descripcion||'')+'<br><span class="muted" style="font-size:12.5px">«'+esc(s.buscar)+'» → «'+esc(s.reemplazar)+'»</span></span></label>'; }).join('') :
+    '<p class="muted">La IA no propuso espacios. Si el Word no trae marcas, escríbelas en el documento (ej.: {{fecha}}, {{supervisor}}) y vuelve a subirlo.</p>';
+  h += '<details class="mas-info"><summary>Marcas que la app completa sola</summary><p class="muted" style="font-size:13px">'+Object.keys(d.catalogo||{}).map(function(k){ return '{{'+k+'}}: '+esc(d.catalogo[k]); }).join(' · ')+'</p></details>';
+  return [h, '<button class="btn sec" style="flex:0 0 34%" data-x="fmtsalir">Cancelar</button><button class="btn" data-x="fmtguardarw">Guardar formato</button>'];
+}
+function renderFmtCompletar(h){
+  var d = FMT.d;
+  h += '<div class="card"><b>'+esc(d.nombre)+'</b><p class="muted" style="margin:4px 0 0;font-size:13px">Completa los datos. Los que la app ya conoce vienen llenos.</p></div>'+
+    d.campos.map(function(c, k){ return lab('{{'+c.marca+'}}'+(c.descripcion?' · '+c.descripcion:''))+'<textarea data-fm="campos.'+k+'.valor" rows="1">'+esc(c.valor||'')+'</textarea>'; }).join('')+
+    '<label class="chk" style="margin-top:12px"><input type="checkbox" data-fm="enviar"'+(d.enviar?' checked':'')+'> Enviar a mi correo</label>';
+  return [h, '<button class="btn sec" style="flex:0 0 34%" data-x="fmtsalir">Volver</button><button class="btn" data-x="fmtgenerar">'+ico('emitir')+'Generar documento</button>'];
+}
+function fmtSubir(modo){ var i = $('archFmt'); i.dataset.modo = modo; i.accept = modo==='word' ? '.docx,.doc,.odt,.rtf' : ACEPTA_ARCH; i.value = ''; i.click(); }
+function inspConFormato(id){
+  if (INSP || borradorInsp()) return toast('Termina o descarta la inspección en curso.');
+  busy(true,'Abriendo el formato…');
+  run('obtenerPlantilla', id).then(function(p){ busy(false); var items = [];
+    (p.secciones||[]).forEach(function(s){ s.items.forEach(function(it){ items.push({txt:it.txt, grupo:s.titulo||'', tipo:it.tipo, res:''}); }); });
+    iniciarInsp({plantilla:'cliente', titulo:p.nombre, cliente:{id:p.id, nombre:p.nombre, codigo:p.codigoCliente||'', version:p.version||'', etiquetas:p.etiquetas||{}, campos:(p.campos||[]).map(function(n){ return {nombre:n, valor:''}; })}, items:items});
+  }).catch(function(e){ busy(false); toast(e.message); });
+}
+
+/* ---------- 5) Borradores hechos sin señal: investigaciones y mapas se envían solos ---------- */
+function sincronizarBorradores(){
+  if (modo()!=='api' || !navigator.onLine || necesitaIngreso()) return Promise.resolve(0);
+  var n = 0, claves = []; try{ for (var i=0;i<localStorage.length;i++) claves.push(localStorage.key(i)); }catch(e){ return Promise.resolve(0); }
+  return claves.reduce(function(p, k){ return p.then(function(){
+    var m = k.match(/^(inv|mapa):([^:]+):(.+)$/); if (!m) return;
+    var d = null; try{ d = JSON.parse(localStorage.getItem(k)); }catch(e){} if (!d || !d._pend) return;
+    if (m[1]==='inv' && INV && (INV.id||'nueva')===m[3]) return; if (m[1]==='mapa' && MAPA && (MAPA.id||'nuevo')===m[3]) return;
+    var cuerpo = JSON.parse(JSON.stringify(d)); ['fotos','pdf','version','estado','word','_cerrar','_enviar','_sucia','_pend','_sucio','riesgos','fondo','fondoNuevo'].forEach(function(z){ delete cuerpo[z]; });
+    var fn = m[1]==='inv' ? run('guardarInvestigacion', m[2], cuerpo) : run('guardarMapa', m[2], cuerpo);
+    return fn.then(function(){ n++; try{ localStorage.removeItem(k); }catch(e){} }).catch(function(){});
+  }); }, Promise.resolve()).then(function(){ if (n){ toast(n+' borrador(es) hechos sin señal se guardaron en el servidor.', 6000); datos.inv = null; datos.mapas = null; } return n; });
+}
+function marcarPendiente(tipo){ try{ if (tipo==='inv' && INV){ INV._pend = true; invLocal(); } if (tipo==='mapa' && MAPA){ MAPA._pend = true; mapaLocal(); } }catch(e){} }
+window.addEventListener('online', function(){ setTimeout(sincronizarBorradores, 2500); });
+
+/* ---------- 6) Equipo de la instalación ---------- */
+function cargarEquipo(){ if (!cfg.centro || !online()) return; datos.equipo = null; run('equipoCentro', cfg.centro).then(function(r){ datos.equipo = r; if (tab==='equipo') render(true); }).catch(function(e){ datos.equipo = {error:e.message}; if (tab==='equipo') render(true); }); }
+function renderEquipo(){
+  if (!cfg.centro) return [sinCentro(),''];
+  var h = '<div class="cab"><div><h2>Equipo de la instalación</h2><div class="muted">Otras personas expertas que trabajan esta instalación con su propia cuenta. Cada cambio queda en el historial con su nombre.</div></div></div>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  var E = datos.equipo; if (!E) return [h+cargando(),'']; if (E.error) return [h+'<div class="empty">'+esc(E.error)+'</div>',''];
+  if (!E.dueno) h += '<div class="note">Esta instalación es de <b>'+esc(E.propietario||'otra cuenta')+'</b>. Tu rol: <b>'+esc((E.roles||{})[E.miRol]||E.miRol)+'</b>.</div>';
+  h += '<div class="filas">'+(E.miembros.length ? E.miembros.map(function(m){ return '<div class="fila"><span class="fi" style="margin-left:10px">'+ico('personas')+'</span><span class="tx"><b>'+esc(m.nombre||m.correo)+'</b><span class="m">'+esc(m.correo)+' · '+esc(m.rolTxt)+(m.registrada?'':' · aún sin cuenta')+'</span>'+
+    (E.dueno?'<span class="e"><button class="chip" data-x="eqquitar:'+esc(m.correo)+'" style="color:var(--int)">Quitar acceso</button></span>':'')+'</span></div>'; }).join('') : '<div class="empty">Aún no compartes esta instalación.</div>')+'</div>';
+  if (E.dueno) h += '<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Dar acceso</h3>'+lab('Correo de la persona')+'<input type="email" id="eqCorreo" placeholder="correo@empresa.cl">'+
+    lab('Rol')+'<select id="eqRol"><option value="revisar">Solo revisar</option><option value="editar" selected>Editar</option><option value="aprobar">Editar y aprobar</option></select>'+
+    '<div class="pista">Si la persona aún no tiene cuenta, debe crearla con ese mismo correo. Le llega un aviso por correo.</div><div style="height:10px"></div><button class="btn" data-x="eqinvitar">'+ico('mas')+'Dar acceso</button></div>';
+  return [h,''];
+}
+
+/* ---------- 7) Indicadores: año anterior, tasa del organismo administrador y registro rápido ---------- */
+function compAnterior(v, va){ if (va==null || v==null) return ''; var d = Math.round((v-va)*100)/100; if (!d) return '<small class="cmp">igual que '+(IND.anio-1)+'</small>'; return '<small class="cmp '+(d>0?'peor':'mejor')+'">'+(d>0?'▲ +':'▼ ')+num(d)+' vs '+(IND.anio-1)+'</small>'; }
+function bloqueIndic36(I){
+  var A = I.anterior && I.anterior.tasas, O = I.oa || {};
+  var h = '<div class="sec-t">Comparación</div><div class="filas">'+[['Tasa de accidentabilidad','accidentabilidad'],['Tasa de siniestralidad','siniestralidad'],['Índice de frecuencia','frecuencia'],['Índice de gravedad','gravedad']].map(function(r){
+    return '<div class="fila"><span class="tx"><b>'+r[0]+'</b><span class="m">'+I.anio+': '+num(I.tasas?I.tasas[r[1]]:null)+' · '+(I.anio-1)+': '+num(A?A[r[1]]:null)+(O[r[1]]?' · organismo administrador: '+num(O[r[1]]):'')+'</span></span><span style="margin-right:12px">'+compAnterior(I.tasas?I.tasas[r[1]]:null, A?A[r[1]]:null)+'</span></div>'; }).join('')+'</div>';
+  h += '<details class="mas-info"><summary>Tasas informadas por el organismo administrador '+I.anio+'</summary><div class="grid2"><div>'+lab('Accidentabilidad')+'<input type="text" inputmode="decimal" id="oaAcc" value="'+esc(O.accidentabilidad?num(O.accidentabilidad):'')+'"></div><div>'+lab('Siniestralidad')+'<input type="text" inputmode="decimal" id="oaSin" value="'+esc(O.siniestralidad?num(O.siniestralidad):'')+'"></div></div>'+
+    '<div style="height:8px"></div><button class="btn sec" data-x="oaguardar">Guardar tasas del organismo administrador</button></details>';
+  h += '<button class="btn sec" style="margin-top:10px" data-x="accrapido">'+ico('mas')+'Registrar un accidente rápido (solo para indicadores)</button>';
+  return h;
+}
+function abrirAccRapido(){
+  abrirSheet(cabecera('Registrar accidente para indicadores')+'<p class="muted" style="margin-top:0">Para que las tasas estén completas. Queda en Investigaciones como "Registro rápido": complétalo cuando hagas la investigación.</p>'+
+    '<div class="grid2"><div>'+lab('Fecha')+'<input type="date" id="arF" value="'+hoyIso()+'"></div><div>'+lab('Días perdidos (reposo)')+'<input type="number" min="0" id="arR" value="0"></div></div>'+
+    '<div class="grid2"><div>'+lab('Tipo')+'<select id="arT"><option>Del trabajo</option><option>De trayecto</option></select></div><div>'+lab('Gravedad')+'<select id="arG"><option>Leve</option><option>Grave</option><option>Fatal</option></select></div></div>'+
+    lab('Puesto')+'<input type="text" id="arP">'+lab('Descripción breve')+'<textarea id="arD" rows="2"></textarea><div style="height:10px"></div><button class="btn" id="arOk">Registrar</button>');
+  $('arOk').onclick = function(){ busy(true,'Registrando…'); run('registrarAccidenteRapido', cfg.centro, {fecha:$('arF').value, reposo:$('arR').value, tipo:$('arT').value, gravedad:$('arG').value, puesto:$('arP').value, descripcion:$('arD').value})
+    .then(function(){ busy(false); cerrarSheet(); datos.inv = null; cargarIndic(); toast('Registrado.'); }).catch(function(e){ busy(false); toast(e.message); }); };
+}
+
+/* ---------- 8) Calendario de vencimientos ---------- */
+var CAL_TODAS = false;
+function cargarCal(){ if (!online()) return; datos.cal = null; run('vencimientos', cfg.centro||'', CAL_TODAS).then(function(L){ datos.cal = L; if (tab==='cal') render(true); }).catch(function(e){ datos.cal = []; toast(e.message); }); }
+var TIPO_CAL = {medida:['Medida','medidas'], programa:['Programa de trabajo','programa'], irl:['Actualización de IRL','personas'], revision:['Revisión anual de la matriz','matriz']};
+function renderCal(){
+  if (!cfg.centro) return [sinCentro(),''];
+  var h = '<div class="cab"><div><h2>Calendario de vencimientos</h2><div class="muted">Medidas, actividades del programa, actualizaciones de IRL y revisiones anuales de la matriz.</div></div></div>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  h += '<div class="toggle" style="margin:0 0 10px"><button data-x="caltodas:0" class="'+(!CAL_TODAS?'on':'')+'">Esta instalación</button><button data-x="caltodas:1" class="'+(CAL_TODAS?'on':'')+'">Todas mis instalaciones</button></div>';
+  var L = datos.cal; if (!L) return [h+cargando(),''];
+  if (!L.length) return [h+'<div class="empty">No hay vencimientos próximos.</div>',''];
+  var mes = '', hoy = hoyIso();
+  h += L.slice(0, 300).map(function(x){ var m = x.fecha.slice(0,7), cab = m!==mes ? '<div class="grp">'+['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][+m.slice(5)-1]+' '+m.slice(0,4)+'</div>' : ''; mes = m; var t = TIPO_CAL[x.tipo]||['','docs'];
+    return cab+'<div class="fila"><span class="cal-d'+(x.fecha<hoy?' venc':'')+'"><b>'+x.fecha.slice(8)+'</b></span><span class="tx"><b class="wrap">'+esc(x.titulo)+'</b><span class="m">'+esc(t[0])+(CAL_TODAS?' · '+esc(x.instalacion||''):'')+(x.detalle?' · '+esc(x.detalle):'')+'</span></span></div>'; }).join('');
+  return [h, '<button class="btn" data-x="calics">'+ico('descargar')+'Descargar para Google Calendar (.ics)</button>'];
+}
+function calIcs(){
+  var L = datos.cal||[], z = function(s){ return String(s||'').replace(/\\/g,'\\\\').replace(/[,;]/g, function(c){ return '\\'+c; }).replace(/\n/g,'\\n'); };
+  var ahora = new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  var ev = L.map(function(x){ var d = x.fecha.replace(/-/g,''), d2 = new Date(x.fecha+'T12:00:00'); d2.setDate(d2.getDate()+1); var f2 = d2.toISOString().slice(0,10).replace(/-/g,'');
+    return ['BEGIN:VEVENT','UID:prevfront-'+x.id+'-'+d+'@gestion-prevfront','DTSTAMP:'+ahora,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+f2,'SUMMARY:'+z(x.titulo),'DESCRIPTION:'+z((x.instalacion?x.instalacion+'. ':'')+(x.detalle||'')),
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+z(x.titulo),'TRIGGER:-P1D','END:VALARM','END:VEVENT'].join('\r\n'); });
+  var ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gestion PrevFront//ES','CALSCALE:GREGORIAN','X-WR-CALNAME:Vencimientos PrevFront'].concat(ev).concat(['END:VCALENDAR']).join('\r\n');
+  descargarArchivo('Vencimientos_'+(CAL_TODAS?'todas':nomC(cfg.centro).replace(/\W+/g,'_'))+'.ics', 'text/calendar;charset=utf-8', ics);
+  abrirSheet(cabecera('Agregar a Google Calendar')+'<ol style="padding-left:18px;line-height:1.6"><li>Abre <b>calendar.google.com</b> en un computador.</li><li>Configuración (⚙️) → <b>Importar y exportar</b> → <b>Importar</b>.</li><li>Elige el archivo .ics descargado y el calendario donde quieres los vencimientos.</li></ol><p class="muted">Cada evento trae un aviso el día anterior. Si los plazos cambian, descarga el archivo otra vez e impórtalo: los eventos repetidos se actualizan.</p>');
+}
+
+/* ---------- 9) Mapa de riesgos en computador: zoom y teclado ---------- */
+var MAPA_ZOOM = 1;
+function zoomMapa(f){ MAPA_ZOOM = f===0 ? 1 : Math.max(1, Math.min(3, Math.round((MAPA_ZOOM*f)*10)/10)); var w = $('mapaWrap'); if (w){ w.style.setProperty('--z', MAPA_ZOOM); w.classList.toggle('zoom', MAPA_ZOOM>1); } }
+document.addEventListener('wheel', function(e){ if (!MAPA || !e.ctrlKey || !e.target.closest || !e.target.closest('#mapaWrap')) return; e.preventDefault(); zoomMapa(e.deltaY<0 ? 1.15 : 1/1.15); }, {passive:false});
+document.addEventListener('keydown', function(e){
+  if (!MAPA || tab!=='mapa' || !MAPA_SEL || MAPA_SEL.t!=='s' || /INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')) return;
+  var s = MAPA.simbolos[MAPA_SEL.i]; if (!s) return; var p = e.shiftKey ? 0.05 : 0.01;
+  if (e.key==='Escape'){ MAPA_SEL = null; return render(true); }
+  if (e.key==='Delete' || e.key==='Backspace'){ e.preventDefault(); MAPA.simbolos.splice(MAPA_SEL.i,1); MAPA_SEL = null; mapaLocal(); return render(true); }
+  var d = {ArrowLeft:[-p,0], ArrowRight:[p,0], ArrowUp:[0,-p], ArrowDown:[0,p]}[e.key]; if (!d || s.zona==='T') return;
+  e.preventDefault(); s.x = Math.max(0.02, Math.min(0.98, s.x+d[0])); s.y = Math.max(0.02, Math.min(0.98, s.y+d[1])); s.manual = true;
+  var A = areaMapa(); s.zona = zonaEn(A.x+s.x*A.w, A.y+s.y*A.h) || s.zona; mapaLocal(); var sv0 = $('mapaSvg'); if (sv0){ sv0.outerHTML = mapaSvg(false); zoomMapa(1); }
+});
+
+/* ---------- Clics y cambios de v36 ---------- */
+document.addEventListener('change', function(e){ var el = e.target;
+  if (FMT && el.dataset && el.dataset.fm!=null){ fSet(el.dataset.fm, el.type==='checkbox' ? el.checked : el.value); if (el.tagName==='SELECT') render(true); }
+  if (FMT && el.dataset && el.dataset.fmsug!=null){ FMT.d.sugerencias[+el.dataset.fmsug].usar = el.checked; }
+  if (el.id==='archFmt' && el.files[0]){ var f = el.files[0], modoF = el.dataset.modo, malF = revisarArchivo(f, modoF==='word' ? 'word' : 'todo'); if (malF) return avisoFormato(malF);
+    leerArchivoB64(f).then(function(data){ var a = {nombre:f.name, mime:f.type||'', data:data}; busy(true, modoF==='word'?'Leyendo el formato Word…':'La IA está copiando el formato…', 'Puede tardar un minuto');
+      return run(modoF==='word'?'analizarPlantillaWord':'leerFormatoChecklist', cfg.centro, a).then(function(d){ busy(false); if (d.convertido){ a = {nombre:d.convertido.nombre, mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', data:d.convertido.data}; delete d.convertido; toast('El archivo se convirtió a Word (.docx) automáticamente.', 5000); } FMT = {modo:modoF, d:d, a:a}; render(); }); })
+      .catch(function(er){ busy(false); toast(er.message, 7000); }); }
+});
+document.addEventListener('input', function(e){ var el = e.target; if (!FMT || !el.dataset) return;
+  if (el.dataset.fm!=null && el.type!=='checkbox' && el.tagName!=='SELECT') fSet(el.dataset.fm, el.value);
+  if (el.dataset.fmL!=null) FMT.d[el.dataset.fmL] = String(el.value).split('\n').map(function(s){ return s.trim(); }).filter(String); });
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x.split(':'), c = a[0];
+  if (!/^(impcont|impclave|impcancel|fmt|eq|oa|accrapido|cal|mapz)/.test(c)) return; e.preventDefault(); e.stopPropagation();
+  if (c==='impcont'){ cerrarSheet(); return impSeguirLote(); }
+  if (c==='impclave'){ cerrarSheet(); return abrirClaveGemini(); }
+  if (c==='impcancel'){ cerrarSheet(); if (IMP_LOTE) run('importarLimpiar', IMP_LOTE.lote).catch(function(){}); IMP_LOTE = null; IMP = impVacio(); return render(); }
+  if (c==='fmtnuevo') return fmtSubir(a[1]);
+  if (c==='fmtsalir'){ FMT = null; cargarFormatos(); return render(); }
+  if (c==='fmtinsp') return inspConFormato(a[1]);
+  if (c==='fmtusar'){ busy(true,'Abriendo el formato…'); return run('camposPlantillaWord', a[1], cfg.centro).then(function(d){ busy(false); FMT = {modo:'completar', d:d}; render(); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (c==='fmtdel') return run('eliminarPlantilla', a[1]).then(function(){ cargarFormatos(); toast('Formato quitado.'); }).catch(function(er){ toast(er.message); });
+  if (c==='fmtiadd'){ FMT.d.secciones[+a[1]].items.push({txt:'', tipo:'eval'}); return render(true); }
+  if (c==='fmtidel'){ FMT.d.secciones[+a[1]].items.splice(+a[2],1); return render(true); }
+  if (c==='fmtguardar'){ var d = JSON.parse(JSON.stringify(FMT.d)); d.original = FMT.a; busy(true,'Guardando la plantilla…');
+    return run('guardarPlantillaChecklist', cfg.centro, d).then(function(){ busy(false); FMT = null; cargarFormatos(); render(); toast('Plantilla guardada. Elígela en Inspecciones → Nueva inspección.', 6000); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (c==='fmtguardarw'){ var D = FMT.d; busy(true,'Preparando el formato…');
+    return run('guardarPlantillaWord', cfg.centro, {data:FMT.a.data, nombreArchivo:FMT.a.nombre, nombre:D.nombre, aplicar:(D.sugerencias||[]).filter(function(s){ return s.usar!==false; })})
+      .then(function(r){ busy(false); FMT = null; cargarFormatos(); render(); toast('Formato guardado con '+((r.marcas||[]).length)+' espacio(s) para completar.', 6000); }).catch(function(er){ busy(false); toast(er.message, 7000); }); }
+  if (c==='fmtgenerar'){ var V = {}; FMT.d.campos.forEach(function(x){ V[x.marca] = x.valor||''; }); busy(true,'Generando el documento…','Word idéntico al formato del cliente');
+    return run('generarDesdePlantilla', FMT.d.id, cfg.centro, V, {enviar:!!FMT.d.enviar}).then(function(r){ busy(false); mostrarDocs('Documento listo', r, r.aviso?'<div class="note aviso" style="margin-bottom:12px">'+esc(r.aviso)+'</div>':''); }).catch(function(er){ busy(false); toast(er.message, 7000); }); }
+  if (c==='eqinvitar'){ var co = $('eqCorreo').value.trim(), rol = $('eqRol').value; if (!co) return toast('Escribe el correo.'); busy(true,'Dando acceso…');
+    return run('invitarEquipo', cfg.centro, co, rol).then(function(r){ busy(false); datos.equipo = r; render(true); toast('Acceso dado. Le llegó un aviso por correo.'); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (c==='eqquitar') return run('quitarEquipo', cfg.centro, b.dataset.x.slice(8)).then(function(r){ datos.equipo = r; render(true); toast('Acceso quitado.'); }).catch(function(er){ toast(er.message); });
+  if (c==='oaguardar') return run('guardarTasaOA', cfg.centro, IND.anio, {accidentabilidad:$('oaAcc').value, siniestralidad:$('oaSin').value}).then(function(r){ datos.indic = r; render(true); toast('Tasas guardadas.'); }).catch(function(er){ toast(er.message); });
+  if (c==='accrapido') return abrirAccRapido();
+  if (c==='caltodas'){ CAL_TODAS = a[1]==='1'; cargarCal(); return render(true); }
+  if (c==='calics') return calIcs();
+  if (c==='mapz') return zoomMapa(a[1]==='mas'?1.25:a[1]==='menos'?0.8:0);
+}, true);
+
 /* ======================= v30: menú lateral por módulos ======================= */
 var MENU = [
   ['Inicio', [['resumen','inicio','Resumen y avance'], ['importar','subir','Importar mis archivos']]],
-  ['1. Datos base', [['ficha','edificio','Ficha de la instalación'], ['personal','personas','Nómina de personas']]],
+  ['1. Datos base', [['ficha','edificio','Ficha de la instalación'], ['personal','personas','Nómina de personas'], ['equipo','comite','Equipo de la instalación']]],
   ['2. Identificar y evaluar', [['evaluar','evaluar','Evaluar puesto'], ['matriz','matriz','Matriz IPER']]],
-  ['3. Planificar', [['programa','programa','Programa de trabajo'], ['medidas','medidas','Medidas y plazos'], ['mapa','mapa','Mapa de riesgos']]],
+  ['3. Planificar', [['programa','programa','Programa de trabajo'], ['medidas','medidas','Medidas y plazos'], ['cal','reloj','Calendario de vencimientos'], ['mapa','mapa','Mapa de riesgos']]],
   ['4. Informar y capacitar', [['emitir','emitir','IRL, reglamento, PTS y EPP']]],
-  ['5. Controlar en terreno', [['insp','inspeccion','Inspecciones'], ['obs','ojo','Observaciones de conducta']]],
+  ['5. Controlar en terreno', [['insp','inspeccion','Inspecciones'], ['obs','ojo','Observaciones de conducta'], ['formatos','docs','Formatos del cliente']]],
   ['6. Accidentes y enfermedades', [['inv','accidente','Investigaciones'], ['indic','indicadores','Indicadores']]],
   ['7. Participación', [['comite','comite','Comité Paritario y actas']]],
   ['Archivo', [['biblio','docs','Biblioteca'], ['emitidos','docs','Documentos emitidos'], ['hist','historial','Historial de cambios']]]
@@ -6191,7 +6486,7 @@ function irModulo(k){
   if (k==='admin'){ irA('admin'); return; }
   if (k==='ficha'){ abrirCentro(cfg.centro); return; }
   if (k==='resumen') return irA('inicio');
-  if (k==='evaluar' || k==='matriz' || k==='personal' || k==='emitir' || k==='emitidos' || k==='inv' || k==='mapa' || k==='indic' || k==='hist' || k==='comite' || k==='importar' || k==='biblio') return irA(k);
+  if (k==='evaluar' || k==='matriz' || k==='personal' || k==='emitir' || k==='emitidos' || k==='inv' || k==='mapa' || k==='indic' || k==='hist' || k==='comite' || k==='importar' || k==='biblio' || k==='formatos' || k==='equipo' || k==='cal') return irA(k);
   subMed = {programa:'programa', medidas:'medidas', insp:'insp', obs:'obs'}[k] || 'medidas';
   irA('medidas');
 }
@@ -6690,7 +6985,9 @@ function invGuardar(silencio){
     if (nueva) try{ localStorage.removeItem('inv:'+idC(cfg.centro)+':nueva'); }catch(e){}
     try{ localStorage.removeItem('inv:'+idC(cfg.centro)+':'+r.id); }catch(e){}
     return invSubirPendientes().then(function(){ if (!silencio){ busy(false); toast('Avance guardado.'); } datos.inv = null; render(true); });
-  }).catch(function(e){ if (!silencio) busy(false); toast(e.message); throw e; });
+  }).catch(function(e){ if (!silencio) busy(false);
+    if (!navigator.onLine || /fetch|network|conexi|señal|sin red/i.test(e.message)){ marcarPendiente('inv'); toast('Sin señal: la investigación quedó guardada en el teléfono y se enviará sola al volver la conexión.', 6000); return; }
+    toast(e.message); throw e; });
 }
 function invSubirPendientes(){
   var mios = INV_FOTOS_PEND.filter(function(f){ return f.inv===INV.id || f.inv==='nueva'; });
@@ -6710,7 +7007,7 @@ function invTomarFoto(i){
 }
 function leerArchivoB64(file){
   return new Promise(function(ok, ko){
-    if (file.size > 10*1024*1024) return ko(new Error('El archivo pesa más de 10 MB. Súbelo comprimido o en partes.'));
+    if (file.size > 10*1024*1024) return ko(new Error('El archivo pesa más de 10 MB. Divídelo en partes.'));
     var rd = new FileReader(); rd.onload = function(){ ok(String(rd.result).split(',')[1]); }; rd.onerror = function(){ ko(new Error('No se pudo leer el archivo.')); }; rd.readAsDataURL(file);
   });
 }
@@ -7039,7 +7336,7 @@ function init2(){
       if (!abrirUnico()) render(true);
       if (!(c.centros||[]).length && tab==='centros' && c.usuario && c.usuario.tipo==='cuenta') setTimeout(function(){ if (!$('sheet').classList.contains('on')) abrirCentro(null); }, 900);
       if (cur && cur.job) setTimeout(reanudarAnalisis, 400);
-      colaContar().then(function(n){ if (n) procesarCola(); });
+      colaContar().then(function(n){ if (n) procesarCola(); }); setTimeout(sincronizarBorradores, 3000);
       if (navigator.onLine && listaBorradores().some(function(b){return b.enCola;})) toast('Hay evaluaciones en cola.', 7000, 'Analizar ahora', analizarCola);
     }).catch(function(e){
       if (!SRV.catalogo.length) SRV.catalogo = Demo.getConfig().catalogo;
@@ -7181,6 +7478,8 @@ var Demo = (function(){
     revisarDocumentos: function(c, ids, mods){ return {empresa:[], personas:(ids||[]).map(function(i){ return {id:i, nombre:'', puesto:'', bloqueos:[], avisos:[]}; }), listas:(ids||[]).length}; },
     listarDocumentos: function(){ return []; },
     listarInvestigaciones: function(){ return []; },
+    listarPlantillas: function(){ return []; }, equipoCentro: function(){ return {dueno:true, miembros:[], roles:{revisar:'Solo revisar', editar:'Editar', aprobar:'Editar y aprobar'}}; }, vencimientos: function(){ return []; },
+    invitarEquipo: function(){ throw new Error('DEMO:Dar acceso a otra persona'); }, registrarAccidenteRapido: function(){ throw new Error('DEMO:Registrar accidentes'); },
     buscarGlobal: function(q){ return []; },
     indicadores: function(c, o){ var M = []; for (var i=0;i<12;i++) M.push({mes:i+1, ctp:0, stp:0, dias:0, trayecto:0, fatales:0, ep:0}); var n = new Date().getMonth()+1; return {anio:(o||{}).anio||new Date().getFullYear(), dotacion:(o||{}).dotacion||10, horasSemana:42, meses:n, hh:Math.round(10*42*52/12*n), mensual:M, totales:{ctp:0,stp:0,dias:0,trayecto:0,fatales:0,ep:0}, tasas:{accidentabilidad:0,siniestralidad:0,frecuencia:0,gravedad:0}}; },
     emitirReporteIndicadores: function(){ throw new Error('DEMO:Emitir el reporte de indicadores'); },
