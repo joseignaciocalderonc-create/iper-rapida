@@ -84,6 +84,30 @@
   .steps{display:flex;gap:6px;margin:0 0 16px}
   .steps span{flex:1;height:4px;border-radius:9px;background:var(--line)} .steps span.on{background:var(--brand)}
   .pasos-t{font-size:13px;color:var(--muted);margin:0 0 4px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .hoy{border-left:4px solid var(--azul,#1E3A8A);padding:12px 12px 6px}
+  .hoy-t{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin-bottom:6px}
+  .hoy-t svg{width:20px;height:20px}
+  .hoy-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 2px;cursor:pointer;font:inherit;color:inherit}
+  .hoy-it .tx{flex:1;display:flex;flex-direction:column}.hoy-it .tx span{font-size:13px;color:var(--muted,#64748B)}
+  .hoy-it svg{width:18px;height:18px;opacity:.5}
+  .hoy-n{flex:0 0 26px;height:26px;border-radius:50%;background:#1E3A8A;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .estrella{font-size:22px;color:#94A3B8;padding:4px 8px;line-height:1;cursor:pointer}.estrella.on{color:#E0A100}
+  .ttl-cambia{cursor:pointer}.ttl-cambia #hTit::after{content:' ▾';font-size:.8em;opacity:.7}
+  .ind-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .ind-t{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column}
+  .ind-t b{font-size:26px;color:#1E3A8A}.ind-t span{font-weight:700;font-size:13.5px}.ind-t small{font-size:12px;color:#64748B}
+  .hist-it{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:6px 0}
+  .hist-it .h1{display:flex;justify-content:space-between;gap:8px}.hist-it .h1 span{color:#64748B;font-size:12.5px;white-space:nowrap}.hist-it .h2{font-size:13px;color:#475569;margin-top:2px}
+  #tour{position:fixed;inset:0;z-index:500}
+  .tour-velo{position:fixed;inset:0;background:rgba(15,23,42,.6)}
+  .tour-foco{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(15,23,42,.6);outline:3px solid #fff;pointer-events:none;transition:all .25s}
+  .tour-bur{position:fixed;background:#fff;color:#0F172A;border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .tour-bur b{font-size:17px}.tour-bur p{margin:6px 0 12px;font-size:14.5px;line-height:1.45}
+  .tour-n{font-size:12px;color:#64748B;margin-bottom:2px}
+  .tour-a{display:flex;gap:8px;justify-content:flex-end}.tour-a .btn{width:auto;padding:9px 14px;margin:0}
+  body.publico nav, body.publico #side{display:none}
+  @media (min-width:700px){ .ind-g{grid-template-columns:repeat(4,1fr)} }
   .mapa-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;margin:6px 0}
   .mapa-wrap svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
   .mapa-wrap.full{position:fixed;inset:0;z-index:300;border-radius:0;margin:0;display:flex;align-items:center;justify-content:center;background:#fff}
@@ -583,6 +607,7 @@
     <div class="ttl"><span id="logoH"></span><div><b id="hTit">Gestión PrevFront</b><span class="s" id="hSub"></span></div></div>
     <span id="demoTag" class="demo hidden">Demo</span>
     <button class="hbtn hidden" id="btnAdmin" aria-label="Administración de la app"></button>
+    <button class="hbtn hidden" id="btnBuscar" aria-label="Buscar"></button>
     <button class="hbtn" id="btnInfo" onclick="abrirCriterios()" aria-label="Criterios de valoración"></button>
     <button class="hbtn" id="btnAjustes" aria-label="Ajustes"></button>
   </div>
@@ -1881,11 +1906,15 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '32.0';
+var VERSION_APP = '34.0';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
 var ICO = {
+  indicadores:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  historial:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  comite:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c2.8 0 5 2.2 5 5"/>',
+  salud:'<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 12 5a5.5 5.5 0 0 0-10 3.5c0 2.3 1.5 4 3 5.5l7 7Z"/><path d="M3.5 12h5l1.5-3 2 6 1.5-3h7"/>',
   mapa:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
   descargar:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
   subir:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
@@ -2018,7 +2047,7 @@ var cfg = Object.assign({empresa:'', centro:'', respEjec:'', respSeg:'', aprobad
 var SRV = {catalogo:[], listas:{}, avisosActivos:false, version:0, usuario:null, logo:'', centros:[]};
 var CATMAP = {};
 var tab = 'centros', paso = 1, tabPrev = 'centros', filtroCentros = '', verCumplOk = false;
-var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa'];
+var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa','indic','hist','comite'];
 var borradores = cargarBorradores();
 var cur = null;
 var datos = {tareas:null, medidas:null, panel:null, usuarios:null, cumpl:null, personal:null, programa:null, insp:null};
@@ -2046,7 +2075,7 @@ function etiquetaCentro(nombre){ var c = centroInfo(nombre); return c ? c.nombre
 
 
 function elegirCentro(nombre){
-  var c = centroInfo(nombre); cfg.centro = nombre; cfg.empresa = c ? c.razonSocial : cfg.empresa; save('iper_cfg', cfg);
+  var c = centroInfo(nombre); recienteCentro(nombre); ACTA = null; cfg.centro = nombre; cfg.empresa = c ? c.razonSocial : cfg.empresa; save('iper_cfg', cfg);
   datos = {tareas:null, medidas:null, panel:null, usuarios:datos.usuarios, cumpl:null, personal:null, programa:null, insp:null}; filtroMatriz = ''; INSP = null; INSP_FOTOS = {}; subMed = 'medidas'; INV = null; INV_CTX = null; selMatriz = null; BIBLIO = null; verCumplOk = false;
   if (cur && !enEsteCentro(cur)) cur = null;
   cerrarSheet(); irA('inicio');
@@ -2324,8 +2353,12 @@ function run(fn){
     if (/^DEMO:/.test(e.message)){ var q = e.message.slice(5); setTimeout(function(){ busy(false); versionCompleta(q); }, 50); var x = new Error('Disponible en la versión completa.'); x.demo = true; throw x; }
     throw e; });
   if (m==='api'){
+    if (!navigator.onLine && COLA_FN[fn]) return encolar(fn, args);
     if (!navigator.onLine) return Promise.reject(sinRed());
     var job = {id:nuevoJob(), fn:fn, args:args, inicio:Date.now()};
+    if (COLA_FN[fn]) return postApi({fn:fn, args:args, token:String(cfg.token||'').trim(), jobId:job.id}).then(function(j){
+        if (!j.ok){ if (/^SESION:/.test(j.error)){ var ms = j.error.replace(/^SESION:\s*/,''); setTimeout(function(){ cerrarSesionLocal(ms); }, 0); var es0 = new Error(ms); es0.sesion = true; throw es0; } throw new Error(j.error); }
+        return j.data; }, function(e){ if (e.fatal) throw e; return encolar(fn, args, job.id); });
     enCurso[job.id] = job;
     var base = new Promise(function(res,rej){ job.res = res; job.rej = rej; });
     enviarJob(job).then(job.res, job.rej);
@@ -2449,11 +2482,12 @@ function render(keepScroll){
   document.body.classList.toggle('con-nav', enCentro);
   document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===tab); });
   $('btnAjustes').classList.toggle('on', tab==='ajustes');
-  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='admin'?renderAdmin():[renderAjustes(),''];
+  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='admin'?renderAdmin():[renderAjustes(),''];
   $('app').innerHTML = (enDemo() && tab!=='acceso' ? bannerDemo() : '') + r[0];
   $('barIn').innerHTML = r[1]; $('bar').classList.toggle('hidden', !r[1]);
   pintarCabecera(); pintarMenu();
   if (!keepScroll) window.scrollTo(0,0);
+  despues34();
 }
 function nombreCorto(){
   var u = SRV.usuario; if (!u || !u.nombre) return '';
@@ -2477,6 +2511,8 @@ function pintarCabecera(){
     $('hSub').textContent = tab==='acceso' ? '' : u ? nc(u.nombre && u.nombre.indexOf('@')<0 ? u.nombre : '', u.tipo==='cuenta' ? (u.cargo||'Experto/a en Prevención de Riesgos') : (u.rolTxt||ROLES_TXT[u.rol]||''), ', ') : '';
   }
   $('demoTag').classList.toggle('hidden', modo()!=='demo');
+  $('btnBuscar').classList.toggle('hidden', tab==='acceso' || necesitaIngreso());
+  document.querySelector('.ttl').classList.toggle('ttl-cambia', !!enC);
 }
 function enEsteCentro(b){ return !!cfg.centro && idC(b.centro)===idC(cfg.centro); }
 function irA(t){
@@ -2485,7 +2521,7 @@ function irA(t){
   if (t==='admin'){ datos.admin = null; run('adminCuentas').then(function(r){ datos.admin = r; if (tab==='admin') render(true); }).catch(function(e){ toast(e.message); }); }
   if (t==='evaluar' && !cur){ var l = listaBorradores().filter(enEsteCentro); if (l.length) { abrirBorrador(l[0].bid); return; } nuevaEvaluacion(); return; }
   tab=t;
-  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
+  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='indic') cargarIndic(); if (t==='comite' && !ACTA) cargarComite(); if (t==='hist' && cfg.centro && online()){ datos.hist = null; run('listarHistorial', cfg.centro).then(function(r){ datos.hist = r; if (tab==='hist') render(true); }).catch(function(e){ datos.hist = []; toast(e.message); }); } if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
   if (t==='ajustes' && puede('admin') && modo()!=='gas' && !(SRV.usuario && SRV.usuario.tipo==='cuenta')) cargarUsuarios();
   render();
 }
@@ -2524,17 +2560,21 @@ function renderCentros(){
       '<p class="muted" style="margin:0 0 16px">Una instalación es un centro de trabajo de una empresa. Cada instalación tiene su propia ficha, matriz de riesgos y medidas. Si asesoras otra, la registras aparte con sus datos.</p>'+
       (puedeCrearCentro()?'<button class="btn" id="btnNuevoCentro">'+ico('mas')+'Registrar instalación</button>':'<p class="muted">Pide a quien administra la app que te dé acceso a una instalación.</p>')+'</div>',''];
   }
+  h += notaCola();
   if (L.length>5) h += '<input type="text" class="search" id="buscarC" placeholder="Buscar empresa o instalación" value="'+esc(filtroCentros)+'">';
   var q = filtroCentros.trim().toLowerCase(), grupos = {}, orden = [];
   L.filter(function(c){ return !q || (c.razonSocial+' '+c.nombre+' '+((c.ficha||{}).comuna||'')).toLowerCase().indexOf(q)>=0; }).forEach(function(c){
-    if (!grupos[c.razonSocial]){ grupos[c.razonSocial] = []; orden.push(c.razonSocial); } grupos[c.razonSocial].push(c); });
+    var g = esFav(c.id) ? '★ Favoritas' : c.razonSocial;
+    if (!grupos[g]){ grupos[g] = []; orden.push(g); } grupos[g].push(c); });
+  orden.sort(function(a, b){ return (b==='★ Favoritas') - (a==='★ Favoritas'); });
   var bs = listaBorradores();
   h += orden.map(function(rs){
-    return '<div class="grp">Empresa: '+esc(rs)+'</div><div class="list">'+grupos[rs].map(function(c){
+    return '<div class="grp">'+(rs==='★ Favoritas'?rs:'Empresa: '+esc(rs))+'</div><div class="list">'+grupos[rs].map(function(c){
       var enCurso = bs.filter(function(b){ return idC(b.centro)===c.id; }).length;
       var lugar = (c.ficha||{}).comuna || c.direccion || '';
       var meta = (c.tareas ? c.tareas+(c.tareas===1?' tarea':' tareas')+(c.actualizado?', actualizado el '+fecha(c.actualizado):'') : 'Sin tareas evaluadas');
-      return '<button class="li" data-abrirc="'+esc(c.id)+'"><span class="fi">'+ico('carpeta')+'</span><span class="tx"><b>'+esc(c.nombre)+'</b><span>'+esc(lugar?lugar+'. '+meta:meta)+'</span></span>'+
+      return '<button class="li" data-abrirc="'+esc(c.id)+'"><span class="fi">'+ico('carpeta')+'</span><span class="tx"><b>'+esc(c.nombre)+'</b><span>'+esc((rs==='★ Favoritas'?c.razonSocial+'. ':'')+(lugar?lugar+'. '+meta:meta))+'</span></span>'+
+        '<span class="estrella'+(esFav(c.id)?' on':'')+'" data-fav="'+esc(c.id)+'" role="button" aria-label="'+(esFav(c.id)?'Quitar de favoritas':'Marcar como favorita')+'">'+(esFav(c.id)?'★':'☆')+'</span>'+
         (enCurso?'<span class="st st-Revisada">'+enCurso+' en curso</span>':'')+'<span class="chev">'+ico('chev')+'</span></button>';
     }).join('')+'</div>';
   }).join('') || '<div class="empty">Ninguna instalación coincide con la búsqueda.</div>';
@@ -3093,6 +3133,7 @@ function reevaluar(id, soloEditar){
   var bs = listaBorradores().filter(enEsteCentro), cola = bs.filter(function(b){return b.enCola;});
   if (cola.length) h += '<div class="note aviso" style="margin-bottom:12px"><b>'+cola.length+'</b> evaluación(es) esperando conexión.'+
     (navigator.onLine?'<div style="height:8px"></div><button class="btn sec" id="btnCola">Analizar ahora</button>':' Se analizarán al volver la señal.')+'</div>';
+  h += notaCola();
   if (!online()) return [h+sinConexionMsg(), barraInicio()];
   var K = datos.cumpl, P = datos.panel, M = datos.medidas;
   var hoy = Date.now(), semana = hoy + 7*864e5;
@@ -3101,6 +3142,7 @@ function reevaluar(id, soloEditar){
   var tile = function(v,t,cls,mod){ return '<div class="tile'+(cls&&v?' '+cls:'')+'" data-mod="'+mod+'"><b>'+v+'</b><span>'+t+'</span></div>'; };
   h += '<div class="resumen-kpi">'+tile(venc,'medidas vencidas','alerta','medidas')+tile(sem,'vencen en 7 días','','medidas')+
     '<div class="tile" data-mod="resumen"><b>'+(K&&!K.error?K.pct+'%':'—')+'</b><span>avance legal</span></div></div>';
+  h += queHagoHoyHtml(K, M);
   if (bs.length){
     h += '<div class="sec-t">Evaluaciones en curso</div><div class="list">'+bs.map(function(b){
       var e = estadoBorrador(b), n = b.tareas.filter(function(t){return t.tarea;}).length;
@@ -3649,7 +3691,7 @@ function guardarInspUI(){
   run('guardarInspeccion', cfg.centro, d).then(function(r){
     busy(false); descartarInsp(); datos.insp = null; datos.medidas = null; datos.programa = null; datos.panel = null; datos.cumpl = null; cargar('insp'); render();
     mostrarDocs((d.tipo==='observacion'?'Observación':'Inspección')+' N° '+r.n+' guardada', r, '<div class="note '+(r.medidas?'aviso':'bien')+'" style="margin-bottom:12px">Resultado: <b>'+r.pct+'%</b>. '+(r.medidas?r.medidas+' medida(s) correctiva(s) quedaron en Medidas y en el programa de trabajo.':'Sin hallazgos.')+'</div>');
-  }).catch(function(e){ busy(false); toast(e.message, 6000); });
+  }).catch(function(e){ busy(false); if (e.enCola){ descartarInsp(); datos.insp = null; render(); } toast(e.message, 6000); });
 }
 function manejarGestion(e){
   var b = e.target.closest('[data-g]'); if (!b) return;
@@ -3776,6 +3818,7 @@ function renderAjustes(){
       (SRV.avisosActivos?'<span class="st st-Verificada">Avisos activos</span>':'<button class="btn sec" id="btnAvisos">Activar avisos diarios</button>')+'</div>';
   }
   h += '<div class="note" style="margin-top:14px">Plazos según nivel inicial: Intolerable inmediato, Importante 30 días, Moderado 90 días y Tolerable 1 año. Cada tarea validada se revisa al año.</div>';
+  if (modo()!=='demo') h += bloqueAjustes34();
   h += '<div class="list" style="margin-top:14px"><button class="li" id="btnPrivacidad"><span class="tx"><b>Privacidad y uso de datos</b></span><span class="chev">'+ico('chev')+'</span></button>'+
     '<button class="li" onclick="abrirCriterios()"><span class="tx"><b>Criterios de valoración</b></span><span class="chev">'+ico('chev')+'</span></button></div>'+
     '<p class="muted" style="text-align:center;margin:6px 0 0">Gestión PrevFront, versión '+VERSION_APP+(SRV.version?' (servidor v'+SRV.version+')':'')+'</p>';
@@ -3918,7 +3961,7 @@ function abrirEvento(id){
     var d = $('evDesc').value.trim(); if (!d) return toast('Describe lo ocurrido.');
     busy(true,'Registrando…');
     run('registrarEvento', id, tipo, d).then(function(){ busy(false); cerrarSheet(); toast('Registrado. La tarea quedó para reevaluar.'); cargar('tareas'); })
-      .catch(function(e){ busy(false); toast(e.message); });
+      .catch(function(e){ busy(false); if (e.enCola) cerrarSheet(); toast(e.message, 6000); });
   };
 }
 
@@ -5403,6 +5446,7 @@ function renderMapaEditor(){
     lab('Participa y firma')+'<select data-mp="firmas.rol2">'+['Comité Paritario de Higiene y Seguridad','Delegado/a de Seguridad y Salud en el Trabajo','Jefe/a del Departamento de Prevención de Riesgos','Representante de las personas trabajadoras'].map(function(o){ return '<option'+(((M.firmas||{}).rol2||'')===o?' selected':'')+'>'+o+'</option>'; }).join('')+'</select>'+
     '<div class="grid2"><div>'+lab('Nombre')+'<input type="text" data-mp="firmas.nombre2" value="'+esc((M.firmas||{}).nombre2||'')+'" placeholder="En blanco: se firma a mano"></div><div>'+lab('Cargo')+'<input type="text" data-mp="firmas.cargo2" value="'+esc((M.firmas||{}).cargo2||'')+'" placeholder="Cargo"></div></div>'+
     (M.pdf?'<div class="acts"><a class="chip" href="'+esc(M.pdf)+'" target="_blank" rel="noopener">'+ico('descargar')+'PDF v'+M.version+'</a>'+(M.word?'<a class="chip" href="'+esc(M.word)+'" target="_blank" rel="noopener">Word</a>':'')+'</div>':'')+
+    '<label class="chk" style="margin-top:10px"><input type="checkbox" data-mp-qr'+(M.qr!==false?' checked':'')+'> Agregar código QR que abre la versión en texto (accesible y siempre vigente)</label>'+
     (ed?'<button class="btn" style="margin-top:12px" data-g="mapemitir">'+ico('emitir')+'Emitir mapa (PDF para imprimir y Word)</button>':'')+
     (puede('validador')&&M.id?'<button class="btn ghost" style="width:100%;margin-top:8px;color:var(--int)" data-g="mapdel">'+ico('borrar')+'Eliminar mapa</button>':'');
   var bar = '<button class="btn sec" style="flex:0 0 34%" data-g="mapsalir">Salir</button><button class="btn" data-g="mapguardar">'+(M._sucio||!M.id?'Guardar avance':'Guardado ✓')+'</button>';
@@ -5436,7 +5480,7 @@ function mapaEmitir(){
   busy(true,'Preparando el mapa…','Se genera el PDF horizontal para imprimir');
   var png;
   mapaPng().then(function(p){ png = p; return mapaGuardar(true); }).then(function(){
-    return run('emitirMapa', MAPA.id, {png:png});
+    return run('emitirMapa', MAPA.id, {png:png, qr:MAPA.qr!==false, base:urlApp()});
   }).then(function(r){ busy(false); var verF = MAPA.verFondo; MAPA = r.mapa; MAPA.verFondo = verF; MAPA._sucio = false; datos.mapas = null; datos.cumpl = null; datos.docs = null; render(true);
     mostrarDocs('Mapa v'+r.version+' listo', r, '<div class="note bien" style="margin-bottom:12px">Imprímelo (idealmente en tamaño oficio o A3) y exhíbelo en: '+esc(MAPA.exhibicion)+'. La hoja 2 trae la leyenda completa y la descripción en texto.</div>');
   }).catch(function(e){ busy(false); toast(e.message, 6000); });
@@ -5531,15 +5575,447 @@ function manejarMapa(c, a){
     $('mdOk').onclick = function(){ cerrarSheet(); run('eliminarMapa', id).then(function(){ MAPA = null; datos.mapas = null; cargar('mapas'); render(); toast('Mapa eliminado.'); }).catch(function(e){ toast(e.message); }); }; return; }
 }
 
+/* ======================= v34: confianza, terreno y gestión ======================= */
+var V34 = '34';
+/* ---------- Cola de envíos sin señal ---------- */
+var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
+function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
+function colaGuardar(l){ COLA_N = l.length; return fotosDB('guardar', '__cola_srv', l); }
+function colaContar(){ return colaLeer().then(function(l){ var a = COLA_N; COLA_N = l.length; if (a!==COLA_N && (tab==='inicio'||tab==='centros')) render(true); return COLA_N; }); }
+function encolar(fn, args, id){
+  return colaLeer().then(function(l){ l.push({id:id||nuevoJob(), fn:fn, args:args, centro:cfg.centro, ts:Date.now()}); return colaGuardar(l); }).then(function(){
+    var e = new Error('Sin señal: quedó guardado en el teléfono y se enviará solo al volver la conexión ('+COLA_N+' pendiente'+(COLA_N===1?'':'s')+').'); e.enCola = true; throw e; });
+}
+function procesarCola(manual){
+  if (COLA_PROC || modo()!=='api' || !navigator.onLine || necesitaIngreso()) return Promise.resolve(0);
+  COLA_PROC = true; var enviados = 0, fallidos = [];
+  return colaLeer().then(function(l){
+    if (!l.length) return 0;
+    return l.reduce(function(p, it){ return p.then(function(sigue){ if (sigue===false) return false;
+      return postApi({fn:it.fn, args:it.args, token:String(cfg.token||'').trim(), jobId:it.id}).then(function(j){
+        if (j.ok) enviados++; else fallidos.push(it.fn+': '+j.error);
+        return colaLeer().then(function(a){ return colaGuardar(a.filter(function(z){ return z.id!==it.id; })); }).then(function(){ return true; });
+      }, function(){ return false; }); }); }, Promise.resolve(true));
+  }).then(function(){
+    COLA_PROC = false;
+    if (enviados){ datos.insp = null; datos.medidas = null; datos.panel = null; datos.cumpl = null; datos.programa = null; toast('Se enviaron '+enviados+' registro(s) que estaban sin señal.', 6000); if (cfg.centro) { cargar('medidas'); cargar('cumpl'); } render(true); }
+    if (fallidos.length) toast('No se pudo enviar: '+fallidos.join(' · '), 9000);
+    else if (manual && !enviados) toast(COLA_N ? 'Aún no hay conexión con el servidor.' : 'No hay registros pendientes.');
+    return enviados;
+  }, function(){ COLA_PROC = false; return 0; });
+}
+function notaCola(){ return COLA_N ? '<div class="note aviso" style="margin-bottom:12px"><b>'+COLA_N+'</b> registro(s) hechos sin señal esperan enviarse.'+(navigator.onLine?'<div style="height:8px"></div><button class="btn sec" data-x="cola">Enviar ahora</button>':' Se enviarán solos al volver la conexión.')+'</div>' : ''; }
+window.addEventListener('online', function(){ setTimeout(function(){ procesarCola(); }, 1500); });
+setInterval(function(){ if (COLA_N) procesarCola(); }, 60000);
+
+/* ---------- Qué hago hoy ---------- */
+var PRIO_HOY = {ficha:3, matriz:4, autorizacion:5, programa:6, reeval:7, irl:8, medidas:9, mapa:10, ceal:11, revision:12, evalprog:13, enviada:14};
+function queHagoHoyHtml(K, M){
+  var L = [], hoy = Date.now();
+  if (M && M.length){
+    var venc = M.filter(function(m){ return m.vencida; });
+    if (venc.length) L.push({p:0, t:'Resolver '+venc.length+' medida(s) vencida(s)', s:'Verifícalas con evidencia o reprograma el plazo dejando el motivo.', mod:'medidas'});
+    var presc = M.filter(function(m){ return m.estado!=='Verificada' && !m.vencida && /^Prescrita por el organismo/.test(m.medida||'') && m.plazo && new Date(m.plazo).getTime()-hoy < 15*864e5; });
+    if (presc.length) L.push({p:1, t:presc.length+' medida(s) prescrita(s) por el organismo administrador vencen pronto', s:'El organismo administrador verifica su cumplimiento al vencer el plazo.', mod:'medidas'});
+    var sem = M.filter(function(m){ return m.estado!=='Verificada' && !m.vencida && m.plazo && new Date(m.plazo).getTime()-hoy <= 7*864e5; }).length - presc.length;
+    if (sem>0) L.push({p:2, t:sem+' medida(s) vencen esta semana', s:'Coordina con los responsables y junta la evidencia.', mod:'medidas'});
+  }
+  if (K && !K.error) K.items.forEach(function(it, i){ if (!it.ok) L.push({p:PRIO_HOY[it.id]!=null?PRIO_HOY[it.id]:15, t:it.titulo, s:it.detalle, cump:i}); });
+  L.sort(function(a,b){ return a.p-b.p; });
+  if (!K && !M) return '';
+  if (!L.length) return '<div class="card hoy" id="queHoy"><div class="hoy-t">'+ico('ok')+' Qué hago hoy</div><p style="margin:6px 0 0">Todo al día en esta instalación. Buen momento para una inspección o una charla.</p></div>';
+  return '<div class="card hoy" id="queHoy"><div class="hoy-t">'+ico('reloj')+' Qué hago hoy</div>'+L.slice(0,3).map(function(x, i){
+    return '<button class="hoy-it" '+(x.cump!=null?'data-cump="'+x.cump+'"':'data-mod="'+x.mod+'"')+'><span class="hoy-n">'+(i+1)+'</span><span class="tx"><b>'+esc(x.t)+'</b><span>'+esc(x.s||'')+'</span></span>'+ico('chev')+'</button>'; }).join('')+'</div>';
+}
+
+/* ---------- Favoritas, recientes y cambio rápido ---------- */
+function favs(){ return cfg.favs||[]; }
+function esFav(id){ return favs().indexOf(id)>=0; }
+function toggleFav(id){ var f = favs().slice(), i = f.indexOf(id); if (i>=0) f.splice(i,1); else f.push(id); cfg.favs = f; save('iper_cfg', cfg); }
+function recienteCentro(id){ id = idC(id); var r = (cfg.recientes||[]).filter(function(x){ return x!==id; }); r.unshift(id); cfg.recientes = r.slice(0,6); }
+function abrirCambioRapido(){
+  var L = SRV.centros||[], porId = {}; L.forEach(function(c){ porId[c.id] = c; });
+  var fila = function(c){ return '<button class="li" data-x="ircentro:'+c.id+'"><span class="fi">'+ico('carpeta')+'</span><span class="tx"><b>'+esc(c.nombre)+'</b><span>'+esc(c.razonSocial)+'</span></span>'+(idC(cfg.centro)===c.id?'<span class="bdg ok sm">Abierta</span>':'')+'</button>'; };
+  var F = favs().map(function(id){ return porId[id]; }).filter(Boolean), R = (cfg.recientes||[]).map(function(id){ return porId[id]; }).filter(function(c){ return c && !esFav(c.id); }).slice(0,5);
+  abrirSheet(cabecera('Cambiar de instalación')+(F.length?'<div class="sec-t" style="margin-top:0">★ Favoritas</div><div class="list">'+F.map(fila).join('')+'</div>':'<p class="muted" style="margin-top:0">Marca tus instalaciones favoritas con la estrella en Mis instalaciones y aparecerán aquí.</p>')+
+    (R.length?'<div class="sec-t">Recientes</div><div class="list">'+R.map(fila).join('')+'</div>':'')+
+    '<button class="btn sec" style="margin-top:10px" data-x="todas">'+ico('carpeta')+'Ver todas mis instalaciones</button><button class="btn ghost" style="width:100%;margin-top:6px" data-x="buscar">'+ico('buscar')+'Buscar</button>');
+}
+
+/* ---------- Buscador global ---------- */
+var BUSCA = {q:'', r:[], t:null, srv:false};
+var TIPO_BUSCA = {instalacion:['Instalación','carpeta'], persona:['Persona','personas'], documento:['Documento','docs'], investigacion:['Investigación','accidente'], mapa:['Mapa de riesgos','mapa'], tarea:['Tarea de la matriz','matriz']};
+function abrirBuscador(){
+  BUSCA = {q:'', r:[], t:null, srv:false};
+  abrirSheet(cabecera('Buscar')+'<input type="search" class="search" id="bgQ" placeholder="Empresa, instalación, persona, tarea o documento" autocomplete="off" style="margin-top:0"><div id="bgR"><p class="muted">Escribe al menos 2 letras. Busca en todas tus instalaciones.</p></div>');
+  setTimeout(function(){ var i = $('bgQ'); if (i) i.focus(); }, 250);
+}
+function pintarBusqueda(){
+  var el = $('bgR'); if (!el) return; var R = BUSCA.r;
+  if (BUSCA.q.length<2){ el.innerHTML = '<p class="muted">Escribe al menos 2 letras. Busca en todas tus instalaciones.</p>'; return; }
+  el.innerHTML = (R.length ? '<div class="list">'+R.map(function(x, i){ var t = TIPO_BUSCA[x.tipo]||['','docs'];
+    return '<button class="li" data-x="bres:'+i+'"><span class="fi">'+ico(t[1])+'</span><span class="tx"><b class="wrap">'+esc(x.titulo)+'</b><span>'+esc(t[0])+(x.sub?' · '+esc(x.sub):'')+'</span></span><span class="chev">'+ico('chev')+'</span></button>'; }).join('')+'</div>' :
+    (BUSCA.srv ? '<p class="muted">Buscando…</p>' : '<p class="muted">Sin resultados para "'+esc(BUSCA.q)+'".</p>'));
+}
+function buscarAhora(q){
+  BUSCA.q = q = String(q||'').trim(); var nq = function(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); };
+  BUSCA.r = (SRV.centros||[]).filter(function(c){ return nq(c.nombre+' '+c.razonSocial).indexOf(nq(q))>=0; }).map(function(c){ return {tipo:'instalacion', titulo:c.nombre, sub:c.razonSocial, centro:c.id}; });
+  clearTimeout(BUSCA.t);
+  if (q.length>=2 && modo()==='api' && navigator.onLine){
+    BUSCA.srv = true;
+    BUSCA.t = setTimeout(function(){ run('buscarGlobal', q).then(function(r){ if (BUSCA.q!==q) return; BUSCA.srv = false; BUSCA.r = r; pintarBusqueda(); }).catch(function(){ BUSCA.srv = false; pintarBusqueda(); }); }, 350);
+  } else BUSCA.srv = false;
+  pintarBusqueda();
+}
+function abrirResultado(x){
+  cerrarSheet();
+  if (x.tipo==='documento' && x.url){ window.open(x.url, '_blank', 'noopener'); return; }
+  var ir = function(){
+    if (x.tipo==='persona') return irA('personal');
+    if (x.tipo==='tarea') return irA('matriz');
+    if (x.tipo==='investigacion'){ irA('inv'); return setTimeout(function(){ invAbrir(x.id); }, 300); }
+    if (x.tipo==='mapa'){ irA('mapa'); return setTimeout(function(){ mapaAbrir(x.id); }, 300); }
+    irA('inicio');
+  };
+  if (x.centro && idC(cfg.centro)!==x.centro){ elegirCentro(x.centro); setTimeout(ir, 200); } else ir();
+}
+document.addEventListener('input', function(e){ if (e.target.id==='bgQ') buscarAhora(e.target.value); });
+
+/* ---------- Indicadores ---------- */
+var IND = {anio:new Date().getFullYear(), dotacion:'', horas:42};
+var MES_C = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+function cargarIndic(){ if (!cfg.centro || !online()) return; datos.indic = null;
+  run('indicadores', cfg.centro, {anio:IND.anio, dotacion:+IND.dotacion||0, horasSemana:+IND.horas||42}).then(function(r){ datos.indic = r; if (!IND.dotacion) IND.dotacion = r.dotacion||''; if (tab==='indic') render(true); })
+    .catch(function(e){ datos.indic = {error:e.message}; if (tab==='indic') render(true); }); }
+function num(v){ return String(v==null?'—':v).replace('.', ','); }
+function graficoIndic(I){
+  var M = I.mensual.slice(0, Math.max(1, I.meses)), mx = Math.max(1, Math.max.apply(null, M.map(function(m){ return m.dias; }))), W = 720, H = 300, x0 = 60, y0 = 60, ah = 180, paso = (W-x0-20)/12;
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" id="indSvg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="font-family:Arial,sans-serif;background:#fff;max-width:100%;height:auto">'+
+    '<text x="16" y="26" font-size="20" font-weight="700" fill="#0F172A">Días perdidos por mes, '+I.anio+'</text>'+
+    '<text x="16" y="48" font-size="15" fill="#475569">Sobre la barra: accidentes con tiempo perdido</text>';
+  for (var g=0; g<=4; g++){ var gy = y0+ah-ah*g/4; s += '<line x1="'+x0+'" x2="'+(W-20)+'" y1="'+gy+'" y2="'+gy+'" stroke="#E2E8F0"/><text x="'+(x0-8)+'" y="'+(gy+5)+'" font-size="14" text-anchor="end" fill="#64748B">'+Math.round(mx*g/4)+'</text>'; }
+  M.forEach(function(m, i){ var h = ah*m.dias/mx, x = x0+i*paso+paso*0.18, w = paso*0.64;
+    s += '<rect x="'+x+'" y="'+(y0+ah-h)+'" width="'+w+'" height="'+h+'" rx="3" fill="'+(m.ctp?'#1E3A8A':'#CBD5E1')+'"><title>'+MES_C[i]+': '+m.dias+' días, '+m.ctp+' accidente(s)</title></rect>'+
+      (m.ctp?'<text x="'+(x+w/2)+'" y="'+(y0+ah-h-6)+'" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">'+m.ctp+'</text>':'')+
+      '<text x="'+(x+w/2)+'" y="'+(y0+ah+22)+'" text-anchor="middle" font-size="14" fill="#475569">'+MES_C[i]+'</text>'; });
+  return s+'</svg>';
+}
+function renderIndic(){
+  if (!cfg.centro) return [sinCentro(),''];
+  var h = '<div class="cab"><div><h2>Indicadores</h2><div class="muted">Accidentabilidad de la instalación, calculada con las investigaciones registradas.</div></div></div>';
+  var anios = [0,1,2].map(function(k){ return new Date().getFullYear()-k; });
+  h += '<div class="grid3"><div>'+lab('Año')+'<select data-ind="anio">'+anios.map(function(a){ return '<option'+(a===+IND.anio?' selected':'')+'>'+a+'</option>'; }).join('')+'</select></div>'+
+    '<div>'+lab('Dotación promedio')+'<input type="number" min="1" data-ind="dotacion" value="'+esc(IND.dotacion)+'"></div><div>'+lab('Horas por semana')+'<input type="number" min="1" max="60" data-ind="horas" value="'+esc(IND.horas)+'"></div></div>'+
+    '<div class="pista">La dotación viene de la ficha de la instalación; corrígela si cambió en el año. Jornada legal 2026: 42 horas semanales (o la de su contrato).</div>';
+  var I = datos.indic;
+  if (!online()) return [h+sinConexionMsg(),''];
+  if (!I) return [h+cargando(),''];
+  if (I.error) return [h+'<div class="empty">'+esc(I.error)+'</div>',''];
+  var T = I.totales, t = I.tasas;
+  var tile = function(v, et, ayuda){ return '<div class="ind-t"><b>'+num(v)+'</b><span>'+et+'</span><small>'+ayuda+'</small></div>'; };
+  h += t ? '<div class="ind-g">'+tile(t.accidentabilidad,'Tasa de accidentabilidad','accidentes con tiempo perdido por cada 100 personas')+tile(t.siniestralidad,'Tasa de siniestralidad','días perdidos por cada 100 personas')+
+    tile(t.frecuencia,'Índice de frecuencia','accidentes con tiempo perdido por millón de horas-persona')+tile(t.gravedad,'Índice de gravedad','días perdidos por millón de horas-persona')+'</div>' : '<div class="note aviso">Indica la dotación para calcular las tasas.</div>';
+  h += '<div class="mapa-wrap" style="padding:6px">'+graficoIndic(I)+'</div>';
+  h += '<div class="filas">'+[['Accidentes con tiempo perdido',T.ctp],['Accidentes sin tiempo perdido',T.stp],['Días perdidos',T.dias],['Accidentes de trayecto (no suman a las tasas)',T.trayecto],['Accidentes fatales',T.fatales],['Enfermedades profesionales calificadas',T.ep]].map(function(r){
+    return '<div class="fila"><span class="tx"><b>'+r[0]+'</b></span><span style="font-weight:800;font-size:18px;margin-right:14px">'+r[1]+'</span></div>'; }).join('')+'</div>';
+  h += '<p class="muted" style="font-size:12.5px">Horas-persona estimadas: '+(I.hh||0).toLocaleString('es-CL')+' ('+I.meses+' mes(es)). Para que las cifras sean completas, registra cada accidente como investigación con sus días de reposo. Contrasta con los registros de tu organismo administrador.</p>';
+  var bar = puede('evaluador') ? '<button class="btn" data-x="indemitir">'+ico('emitir')+'Emitir reporte para la gerencia (PDF y Word)</button>' : '';
+  return [h, bar];
+}
+function svgAPng(svg, W, H){
+  return new Promise(function(ok, ko){ var img = new Image();
+    img.onload = function(){ try{ var c = document.createElement('canvas'); c.width = W*2; c.height = H*2; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height); ok(c.toDataURL('image/png').split(',')[1]); }catch(e){ ko(e); } };
+    img.onerror = function(){ ko(new Error('No se pudo preparar el gráfico.')); }; img.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); });
+}
+function emitirIndic(){
+  var I = datos.indic; if (!I || I.error) return;
+  busy(true,'Generando el reporte…','PDF y Word para la gerencia');
+  svgAPng(graficoIndic(I), 720, 300).catch(function(){ return ''; }).then(function(png){
+    return run('emitirReporteIndicadores', cfg.centro, {anio:IND.anio, dotacion:+IND.dotacion||0, horasSemana:+IND.horas||42, png:png});
+  }).then(function(r){ busy(false); datos.docs = null; mostrarDocs('Reporte de indicadores listo', r, ''); }).catch(function(e){ busy(false); toast(e.message, 6000); });
+}
+
+/* ---------- Historial de cambios ---------- */
+var HIST_F = '';
+function renderHist(){
+  if (!cfg.centro) return [sinCentro(),''];
+  var h = '<div class="cab"><div><h2>Historial de cambios</h2><div class="muted">Qué se cambió, quién y cuándo, en la matriz y en los documentos. Sirve para mostrarlo en una fiscalización.</div></div></div>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  var L = datos.hist; if (!L) return [h+cargando(),''];
+  h += '<input type="search" class="search" data-x-hist placeholder="Filtrar por acción, persona o fecha" value="'+esc(HIST_F)+'">';
+  var q = HIST_F.toLowerCase(), F = L.filter(function(x){ return !q || (x.accion+' '+x.usuario+' '+x.detalle+' '+fecha(x.fecha)).toLowerCase().indexOf(q)>=0; });
+  if (!F.length) return [h+'<div class="empty">Sin registros.</div>',''];
+  var dia = '';
+  h += F.slice(0, 400).map(function(x){ var d = fecha(x.fecha), cab = d!==dia ? '<div class="grp">'+esc(d)+'</div>' : ''; dia = d;
+    return cab+'<div class="hist-it"><div class="h1"><b>'+esc(x.accion)+'</b><span>'+esc(new Date(x.fecha).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</span></div>'+
+      '<div class="h2">'+esc(x.usuario||'')+(x.detalle?' · '+esc(x.detalle):'')+(x.url?' · <a href="'+esc(x.url)+'" target="_blank" rel="noopener">abrir documento</a>':'')+(x.anterior?' · versión anterior respaldada':'')+'</div></div>'; }).join('');
+  if (F.length>400) h += '<p class="muted">Se muestran 400 de '+F.length+'. Descarga el archivo para verlos todos.</p>';
+  return [h, '<button class="btn sec" data-x="histcsv">'+ico('descargar')+'Descargar historial (Excel)</button>'];
+}
+function descargarArchivo(nombre, mime, contenido, esB64){
+  var blob;
+  if (esB64){ var bin = atob(contenido), u = new Uint8Array(bin.length); for (var i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); blob = new Blob([u], {type:mime}); }
+  else blob = new Blob([contenido], {type:mime});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function histCsv(){
+  var L = datos.hist||[], c = function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; };
+  var csv = '﻿'+['Fecha','Hora','Usuario','Acción','Detalle','Documento'].map(c).join(';')+'\n'+L.map(function(x){ var d = new Date(x.fecha);
+    return [d.toLocaleDateString('es-CL'), d.toLocaleTimeString('es-CL'), x.usuario, x.accion, x.detalle, x.url].map(c).join(';'); }).join('\n');
+  descargarArchivo('Historial_'+nomC(cfg.centro).replace(/\W+/g,'_')+'.csv', 'text/csv;charset=utf-8', csv);
+}
+
+/* ---------- Comité Paritario: enlace de consulta, vistos buenos y actas ---------- */
+var ACTA = null;
+function urlApp(){ return location.origin + location.pathname; }
+function renderComite(){
+  if (!cfg.centro) return [sinCentro(),''];
+  if (ACTA) return renderActa();
+  var h = '<div class="cab"><div><h2>Comité Paritario</h2><div class="muted">Enlace de consulta para el Comité o el Delegado/a de SST, sus vistos buenos y las actas de reunión.</div></div></div>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  var C = datos.comite, A = datos.actas;
+  h += '<div class="card"><h3 style="margin-top:0">Enlace de consulta</h3><p class="muted" style="margin-top:0">Quien tenga el enlace puede ver y descargar los documentos emitidos de esta instalación, el estado de las medidas, y dejar su visto bueno o sus observaciones. No puede cambiar nada. Compártelo solo con el Comité Paritario, el Delegado/a o las jefaturas.</p>';
+  if (!C) h += cargando();
+  else if (!C.token) h += puede('evaluador') ? '<button class="btn" data-x="comnuevo">'+ico('mas')+'Crear enlace de consulta</button>' : '<p class="muted">Aún no hay enlace.</p>';
+  else { var url = urlApp()+'?comite='+C.token;
+    h += '<input type="text" readonly value="'+esc(url)+'" id="comUrl"><div class="acts"><button class="chip" data-x="comcopiar">'+ico('copiar')+'Copiar</button>'+(navigator.share?'<button class="chip" data-x="comcompartir">Compartir</button>':'')+
+      (puede('evaluador')?'<button class="chip" data-x="comnuevo">'+ico('rehacer')+'Cambiar enlace</button><button class="chip" data-x="comrevocar" style="color:var(--int)">Revocar</button>':'')+'</div>'; }
+  h += '</div>';
+  if (C && (C.vistos||[]).length) h += '<div class="sec-t">Vistos buenos y observaciones recibidos</div><div class="filas">'+C.vistos.slice(0,30).map(function(v){
+    return '<div class="fila"><span class="nv '+(v.decision==='Visto bueno'?'Tolerable':'Moderado')+'"></span><span class="tx"><b>'+esc(v.decision)+': '+esc(v.documento)+'</b><span class="m">'+esc(v.nombre)+' · '+esc(v.rol)+' · '+fecha(v.fecha)+'</span>'+(v.comentario?'<span class="m">«'+esc(v.comentario)+'»</span>':'')+'</span></div>'; }).join('')+'</div>';
+  h += '<div class="sec-t">Actas de reunión</div>';
+  if (!A) h += cargando();
+  else if (!A.length) h += '<div class="empty">Aún no hay actas. El Comité se reúne al menos una vez al mes.</div>';
+  else h += '<div class="filas">'+A.map(function(x){ return '<div class="fila" data-x="actaabrir:'+x.id+'"><span class="nv"></span><span class="tx"><b>Acta N° '+esc(x.numero||'s/n')+' · '+esc(x.tipo||'Ordinaria')+'</b><span class="m">'+(x.fecha?fIso(x.fecha):'')+' · '+x.acuerdos+' acuerdo(s)</span><span class="e">'+(x.pdf?bdg('blue sm','Emitida v'+x.version):bdg('neu sm','Borrador'))+'</span></span><span class="chev" style="margin-right:12px">'+ico('chev')+'</span></div>'; }).join('')+'</div>';
+  return [h, puede('evaluador') ? '<button class="btn" data-x="actanueva">'+ico('mas')+'Nueva acta de reunión</button>' : ''];
+}
+function cargarComite(){ if (!cfg.centro || !online()) return; datos.comite = null; datos.actas = null;
+  run('enlaceComite', cfg.centro, 'ver').then(function(r){ datos.comite = r; if (tab==='comite') render(true); }).catch(function(e){ datos.comite = {token:'', vistos:[]}; toast(e.message); });
+  run('listarActas', cfg.centro).then(function(r){ datos.actas = r; if (tab==='comite') render(true); }).catch(function(){ datos.actas = []; }); }
+function actaVacia(){ var n = (datos.actas||[]).length + 1; return {id:null, numero:String(n), tipo:'Ordinaria', fecha:hoyIso(), horaInicio:'', horaTermino:'', lugar:'', asistentes:[{nombre:'',representa:'Entidad empleadora',calidad:'Titular'},{nombre:'',representa:'Personas trabajadoras',calidad:'Titular'}], temas:['Lectura y aprobación del acta anterior','Revisión de accidentes, incidentes y enfermedades profesionales del período','Avance del programa de trabajo y de las medidas'], desarrollo:'', acuerdos:[], proxima:'', presidente:'', secretario:''}; }
+function acGet(p){ var o = ACTA; p.split('.').forEach(function(k){ o = o==null?undefined:o[k]; }); return o; }
+function acSet(p, v){ var a = p.split('.'), o = ACTA; for (var i=0;i<a.length-1;i++) o = o[a[i]]; o[a[a.length-1]] = v; ACTA._sucia = true; }
+function aT(p, et, ph, tipo){ return lab(et)+'<input type="'+(tipo||'text')+'" data-ac="'+p+'" value="'+esc(acGet(p)||'')+'" placeholder="'+esc(ph||'')+'">'; }
+function renderActa(){
+  var X = ACTA, ed = puede('evaluador');
+  var h = '<div class="cab"><div><h2>Acta de reunión N° '+esc(X.numero||'')+'</h2><div class="muted">Comité Paritario de Higiene y Seguridad'+(X.version?' · emitida v'+X.version:'')+'</div></div></div>';
+  h += '<div class="grid2"><div>'+aT('numero','N° de acta')+'</div><div>'+lab('Tipo')+'<select data-ac="tipo">'+['Ordinaria','Extraordinaria'].map(function(o){ return '<option'+(X.tipo===o?' selected':'')+'>'+o+'</option>'; }).join('')+'</select></div></div>'+
+    '<div class="grid3"><div>'+aT('fecha','Fecha','','date')+'</div><div>'+aT('horaInicio','Inicio','','time')+'</div><div>'+aT('horaTermino','Término','','time')+'</div></div>'+aT('lugar','Lugar o modalidad','Ej.: sala de reuniones, o videollamada');
+  h += '<div class="sec-t">Asistentes</div><div class="pista">Las firmas se hacen a mano en el acta impresa.</div>'+X.asistentes.map(function(a, k){ return '<div class="card" style="padding:10px;margin:6px 0"><div class="lbl"><b>Asistente '+(k+1)+'</b><button class="x" data-x="acasdel:'+k+'" aria-label="Quitar">×</button></div>'+aT('asistentes.'+k+'.nombre','Nombre')+
+    '<div class="grid2"><div>'+lab('Representa a')+'<select data-ac="asistentes.'+k+'.representa">'+['Entidad empleadora','Personas trabajadoras'].map(function(o){ return '<option'+(a.representa===o?' selected':'')+'>'+o+'</option>'; }).join('')+'</select></div><div>'+lab('Calidad')+'<select data-ac="asistentes.'+k+'.calidad">'+['Titular','Suplente','Invitado/a','Asesor/a (experto/a en prevención)'].map(function(o){ return '<option'+(a.calidad===o?' selected':'')+'>'+o+'</option>'; }).join('')+'</select></div></div></div>'; }).join('')+
+    (ed?'<button class="btn sec" data-x="acasadd">'+ico('mas')+'Agregar asistente</button>':'');
+  h += '<div class="sec-t">Tabla de temas</div>'+lab('Un tema por línea')+'<textarea data-ac-l="temas" rows="4">'+esc((X.temas||[]).join('\n'))+'</textarea>';
+  h += lab('Desarrollo de la reunión')+'<textarea data-ac="desarrollo" rows="5" placeholder="Resumen objetivo de lo tratado en cada tema">'+esc(X.desarrollo||'')+'</textarea>';
+  h += '<div class="sec-t">Acuerdos</div><div class="pista">Los acuerdos con plazo marcados como medida pasan a Medidas y al programa de trabajo al emitir el acta.</div>'+X.acuerdos.map(function(a, k){ return '<div class="card" style="padding:10px;margin:6px 0"><div class="lbl"><b>Acuerdo '+(k+1)+'</b>'+(a.medidaId?'<span class="bdg blue sm">en Medidas</span>':'<button class="x" data-x="acacdel:'+k+'" aria-label="Quitar">×</button>')+'</div>'+
+    lab('Acuerdo')+'<textarea data-ac="acuerdos.'+k+'.texto" rows="2">'+esc(a.texto||'')+'</textarea><div class="grid2"><div>'+aT('acuerdos.'+k+'.responsable','Responsable','Cargo')+'</div><div>'+aT('acuerdos.'+k+'.plazo','Plazo','','date')+'</div></div>'+
+    '<label class="chk"><input type="checkbox" data-ac="acuerdos.'+k+'.medida"'+(a.medida?' checked':'')+'> Hacer seguimiento como medida</label></div>'; }).join('')+(ed?'<button class="btn sec" data-x="acacadd">'+ico('mas')+'Agregar acuerdo</button>':'');
+  h += aT('proxima','Próxima reunión','Fecha, hora y lugar')+'<div class="grid2"><div>'+aT('presidente','Presidente/a','Nombre')+'</div><div>'+aT('secretario','Secretario/a','Nombre')+'</div></div>';
+  h += (X.pdf?'<div class="acts"><a class="chip" href="'+esc(X.pdf)+'" target="_blank" rel="noopener">'+ico('descargar')+'PDF v'+X.version+'</a>'+(X.word?'<a class="chip" href="'+esc(X.word)+'" target="_blank" rel="noopener">Word</a>':'')+'</div>':'')+
+    (ed?'<button class="btn" style="margin-top:12px" data-x="acemitir">'+ico('emitir')+'Emitir acta (PDF para firmar y Word)</button>':'')+
+    (puede('validador')&&X.id?'<button class="btn ghost" style="width:100%;margin-top:8px;color:var(--int)" data-x="acdel">'+ico('borrar')+'Eliminar acta</button>':'');
+  return [h, '<button class="btn sec" style="flex:0 0 34%" data-x="acsalir">Salir</button><button class="btn" data-x="acguardar">'+(ACTA._sucia||!X.id?'Guardar':'Guardado ✓')+'</button>'];
+}
+function actaGuardar(silencio){
+  var d = JSON.parse(JSON.stringify(ACTA)); delete d._sucia; delete d.pdf; delete d.word; delete d.version;
+  if (!silencio) busy(true,'Guardando el acta…');
+  return run('guardarActa', cfg.centro, d).then(function(r){ ACTA = r; ACTA._sucia = false; datos.actas = null; if (!silencio){ busy(false); toast('Acta guardada.'); render(true); } return r; })
+    .catch(function(e){ if (!silencio) busy(false); toast(e.message); throw e; });
+}
+document.addEventListener('input', function(e){ var el = e.target; if (!ACTA || !el.dataset) return;
+  if (el.dataset.ac!=null && el.type!=='checkbox' && el.tagName!=='SELECT') acSet(el.dataset.ac, el.value);
+  if (el.dataset.acL!=null) ACTA[el.dataset.acL] = String(el.value).split('\n').map(function(s){ return s.trim(); }).filter(String), ACTA._sucia = true; });
+document.addEventListener('change', function(e){ var el = e.target;
+  if (ACTA && el.dataset && el.dataset.ac!=null && (el.type==='checkbox' || el.tagName==='SELECT')) acSet(el.dataset.ac, el.type==='checkbox' ? el.checked : el.value);
+  if (el.dataset && el.dataset.ind){ IND[el.dataset.ind] = el.value; cargarIndic(); render(true); }
+  if (el.dataset && el.dataset.mpQr!=null && MAPA){ MAPA.qr = el.checked; }
+});
+document.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.xHist!=null){ HIST_F = e.target.value; var p = e.target.selectionStart; render(true); var i = document.querySelector('[data-x-hist]'); if (i){ i.focus(); try{ i.setSelectionRange(p,p); }catch(er){} } } });
+
+/* ---------- Ajustes: estado del servidor, respaldo y exportación ---------- */
+function abrirEstadoServidor(){
+  abrirSheet(cabecera('Estado del servidor')+'<div id="estSrv">'+cargando()+'</div>');
+  run('estadoServidor').then(function(r){ var el = $('estSrv'); if (!el) return;
+    el.innerHTML = '<div class="list">'+r.checks.map(function(c){ return '<div class="li"><span class="ok-i '+(c.ok?'si':'no')+'">'+ico(c.ok?'ok':'alerta')+'</span><span class="tx"><b class="wrap">'+esc(c.titulo)+'</b><span>'+esc(c.detalle)+(c.ok||!c.paso?'':'<br><b>Qué hacer:</b> '+esc(c.paso))+'</span></span></div>'; }).join('')+'</div>'+
+      '<p class="muted" style="font-size:12.5px">Servidor versión '+r.version+' · app versión '+VERSION_APP+'. Para revisar la instalación paso a paso, en Apps Script ejecuta la función <b>verificarInstalacion</b>.</p>'+
+      (puede('evaluador')?'<button class="btn sec" data-x="respaldar">Respaldar ahora</button>':'');
+  }).catch(function(e){ var el = $('estSrv'); if (el) el.innerHTML = '<div class="note aviso">'+esc(e.message)+'</div>'; });
+}
+function exportarDatos(){
+  busy(true,'Preparando tus datos…','Un Excel con todas tus instalaciones');
+  run('exportarMisDatos').then(function(r){ busy(false); descargarArchivo(r.nombre, r.mime, r.data, true); toast('Descarga lista: guárdala en un lugar seguro.', 6000); }).catch(function(e){ busy(false); toast(e.message, 6000); });
+}
+function bloqueAjustes34(){
+  var f = function(x, t, sub, icn){ return '<button class="li" data-x="'+x+'"><span class="fi">'+ico(icn)+'</span><span class="tx"><b>'+t+'</b><span>'+sub+'</span></span><span class="chev">'+ico('chev')+'</span></button>'; };
+  return '<div class="sec-t">Respaldo y servidor</div><div class="list">'+
+    f('estado','Estado del servidor','Revisa la planilla, el respaldo, los correos disponibles y la IA','escudo')+
+    f('exportar','Exportar todos mis datos','Descarga un Excel con tus instalaciones, matrices, medidas y registros','descargar')+'</div>'+
+    '<div class="sec-t">Ayuda</div><div class="list">'+f('guia','Guía de uso','Vuelve a ver la guía paso a paso','info')+f('novedades','Novedades de la versión '+V34,'Qué cambió en esta versión','alerta')+'</div>';
+}
+
+/* ---------- Aviso de novedades (una vez por versión) ---------- */
+var NOVEDADES = [
+  ['Tus datos, más seguros','Copia diaria automática de la base de datos (se guardan 30) y "Exportar todos mis datos" en Cuenta y ajustes. Si el servidor falla, el mensaje dice qué pasa y qué hacer.'],
+  ['Qué hago hoy','El Resumen te muestra las 3 acciones más urgentes de la instalación, ordenadas por plazo legal y riesgo.'],
+  ['Trabajo sin señal','Inspecciones, cambios de medidas y eventos se guardan en el teléfono y se envían solos al volver la conexión.'],
+  ['Buscador y cambio rápido','Lupa arriba para buscar en todas tus instalaciones. Toca el nombre de la instalación para cambiar en un toque; marca tus favoritas con ★.'],
+  ['IA más segura y estable','Antes de enviar texto a la IA, la app reemplaza nombres, RUT, correos y teléfonos. Si se agota el cupo gratuito, tu avance queda guardado.'],
+  ['Enfermedades profesionales','Investigaciones → Nueva → Enfermedad profesional: historia de exposición, protocolo aplicable y medidas prescritas con su plazo.'],
+  ['Indicadores','Tasas de accidentabilidad y siniestralidad, índices de frecuencia y gravedad, con reporte PDF para la gerencia.'],
+  ['Historial de cambios','Qué cambió, quién y cuándo, descargable para una fiscalización.'],
+  ['Comité Paritario','Enlace de consulta para el Comité o el Delegado/a (ven documentos y dejan su visto bueno) y actas de reunión cuyos acuerdos pasan a Medidas.'],
+  ['Mapa de riesgos con QR','El PDF puede llevar un código QR que abre la versión en texto, siempre vigente.'],
+  ['Avisos por correo','El aviso diario incluye lo que vence en los próximos 7 días y los mapas por actualizar.']
+];
+function abrirNovedades(forzar){
+  abrirSheet(cabecera('Novedades de la versión '+V34)+'<p class="muted" style="margin-top:0">Esto cambió desde tu última visita. Puedes volver a verlo en Cuenta y ajustes.</p><div class="list">'+
+    NOVEDADES.map(function(n){ return '<div class="li"><span class="fi">'+ico('ok')+'</span><span class="tx"><b class="wrap">'+esc(n[0])+'</b><span>'+esc(n[1])+'</span></span></div>'; }).join('')+'</div>'+
+    '<button class="btn" style="margin-top:12px" data-x="novok">Entendido</button>');
+  if (!forzar) try{ localStorage.setItem('iper_novedades', V34); }catch(e){}
+}
+
+/* ---------- Guía de uso (burbuja, una vez) ---------- */
+var TOUR = null;
+function pasosTour(){
+  var movil = window.innerWidth < 980;
+  return [
+    {t:'Bienvenido/a a Gestión PrevFront', x:'Te muestro en un minuto cómo moverte por la app. Puedes saltar la guía cuando quieras.'},
+    {sel:'#queHoy', t:'Qué hago hoy', x:'Cada vez que entres, aquí está la siguiente acción de la instalación, ordenada por plazo legal y riesgo. Tócala y te lleva directo.'},
+    {sel:movil?'#btnMenu':'#side', t:'Menú de módulos', x:'Matriz, programa, medidas, mapa, investigaciones, indicadores, Comité Paritario y documentos están agrupados aquí.'},
+    {sel:'.ttl', t:'Cambiar de instalación', x:'Toca el nombre de la instalación para cambiar en un toque. En Mis instalaciones, marca con ★ tus favoritas.'},
+    {sel:'#btnBuscar', t:'Buscador', x:'Encuentra empresas, personas, tareas y documentos emitidos de todas tus instalaciones.'},
+    {t:'La IA propone, tú decides', x:'La IA arma análisis y borradores; tú revisas, corriges y firmas a mano. Antes de enviar texto a la IA, la app quita nombres, RUT, correos y teléfonos.'},
+    {t:'Sin señal en terreno', x:'Inspecciones, cambios de medidas y eventos se guardan en el teléfono y se envían solos al volver la señal. En el Resumen ves cuántos quedan pendientes.'},
+    {sel:movil?'#btnMenu':'#side [data-mod=ajustes]', t:'Cuenta y ajustes', x:'Al final del menú: estado del servidor, respaldo, exportar tus datos y esta guía, por si quieres verla de nuevo.'}
+  ];
+}
+function iniciarTour(){ cerrarSheet(); cerrarMenu(); TOUR = {i:0, p:pasosTour()}; pintarTour(); }
+function finTour(){ TOUR = null; var o = $('tour'); if (o) o.remove(); try{ localStorage.setItem('iper_tour', V34); }catch(e){} }
+function pintarTour(){
+  var o = $('tour'); if (!o){ o = document.createElement('div'); o.id = 'tour'; document.body.appendChild(o); }
+  var P = TOUR.p[TOUR.i], el = P.sel ? document.querySelector(P.sel) : null, r = el ? el.getBoundingClientRect() : null;
+  if (r && (r.width<2 || r.height<2)) r = null;
+  if (el && r && (r.top<0 || r.bottom>window.innerHeight)){ el.scrollIntoView({block:'center'}); r = el.getBoundingClientRect(); }
+  var W = Math.min(330, window.innerWidth-24), foco = '', pos;
+  if (r){ var pad = 6; foco = '<div class="tour-foco" style="left:'+(r.left-pad)+'px;top:'+(r.top-pad)+'px;width:'+(r.width+pad*2)+'px;height:'+(r.height+pad*2)+'px"></div>';
+    var abajo = r.bottom + 14 + 190 < window.innerHeight, left = Math.max(12, Math.min(window.innerWidth-W-12, r.left + r.width/2 - W/2));
+    if (r.width > window.innerWidth*0.6 || r.height > window.innerHeight*0.5) left = Math.max(12, Math.min(window.innerWidth-W-12, r.right + 14 < window.innerWidth-W ? r.right+14 : r.left));
+    pos = 'left:'+left+'px;'+(abajo ? 'top:'+(r.bottom+14)+'px' : 'bottom:'+Math.max(12, window.innerHeight-r.top+14)+'px');
+    if (r.height > window.innerHeight*0.5) pos = 'left:'+left+'px;top:'+Math.max(12, r.top+40)+'px';
+  } else { foco = '<div class="tour-velo"></div>'; pos = 'left:'+((window.innerWidth-W)/2)+'px;top:'+Math.max(60, window.innerHeight/2-120)+'px'; }
+  var n = TOUR.p.length;
+  o.innerHTML = foco+'<div class="tour-bur" role="dialog" aria-live="polite" style="width:'+W+'px;'+pos+'"><div class="tour-n">'+(TOUR.i+1)+' de '+n+'</div><b>'+esc(P.t)+'</b><p>'+esc(P.x)+'</p>'+
+    '<div class="tour-a"><button class="btn ghost" data-x="tourfin">Saltar</button>'+(TOUR.i?'<button class="btn sec" data-x="tourant">Atrás</button>':'')+'<button class="btn" data-x="toursig">'+(TOUR.i===n-1?'Terminar':'Siguiente')+'</button></div></div>';
+}
+window.addEventListener('resize', function(){ if (TOUR) pintarTour(); });
+/** Después de cada render: novedades (una vez por versión) y luego la guía (una vez). */
+var AUTO34 = false;
+function despues34(){
+  if (AUTO34 || necesitaIngreso() || tab==='acceso' || PUBLICO) return;
+  var nov = '', tour = ''; try{ nov = localStorage.getItem('iper_novedades')||''; tour = localStorage.getItem('iper_tour')||''; }catch(e){}
+  if (nov!==V34){ AUTO34 = true; setTimeout(function(){ if (!$('sheet').classList.contains('on')) abrirNovedades(); else AUTO34 = false; }, 1200); return; }
+  if (!tour && tab==='inicio' && cfg.centro){ AUTO34 = true; setTimeout(function(){ if (!$('sheet').classList.contains('on') && tab==='inicio') iniciarTour(); }, 900); }
+}
+
+/* ---------- Vistas públicas: Comité (?comite=) y mapa en texto (?mapa=) ---------- */
+var PUBLICO = null;
+function leerPublico(){ try{ var u = new URLSearchParams(location.search); if (u.get('comite')) return {tipo:'comite', token:u.get('comite')}; if (u.get('mapa')) return {tipo:'mapa', token:u.get('mapa')}; }catch(e){} return null; }
+function pub(fn, args){ return postApi({fn:fn, args:args}).then(function(j){ if (!j.ok) throw new Error(j.error); return j.data; }); }
+function iniciarPublico(P){
+  PUBLICO = P; document.body.classList.add('publico');
+  $('hTit').textContent = P.tipo==='comite' ? 'Consulta del Comité Paritario' : 'Mapa de riesgos'; $('hSub').textContent = 'Gestión PrevFront';
+  ['btnMenu','btnAtras','btnInfo','btnAjustes','btnAdmin','btnBuscar'].forEach(function(id){ var b = $(id); if (b) b.classList.add('hidden'); });
+  $('app').innerHTML = cargando(); $('bar').classList.add('hidden'); try{ quitarSplash(); }catch(e){}
+  pub(P.tipo==='comite'?'verComite':'textoMapa', [P.token]).then(function(d){ P.d = d; pintarPublico(); }).catch(function(e){ $('app').innerHTML = '<div class="empty">'+esc(e.message)+'</div>'; });
+}
+function pintarPublico(){
+  var P = PUBLICO, d = P.d, h = '';
+  var COL = {rojo:'#D32F2F', anaranjado:'#F57C00', amarillo:'#F9C80E', verde:'#2E7D32', gris:'#9E9E9E'};
+  if (P.tipo==='mapa'){
+    $('hSub').textContent = d.instalacion+' · '+d.empresa;
+    var item = function(r){ return '<div class="fila"><span class="mpt" style="background:'+(COL[r.color]||'#999')+';margin:0 10px 0 12px"></span><span class="tx"><b>'+esc(r.riesgo)+'</b><span class="m">Nivel: '+esc(r.nivel)+(r.medida?' · Medida: '+esc(r.medida):'')+'</span></span></div>'; };
+    h += '<div class="cab"><div><h2>'+esc(d.nombre)+'</h2><div class="muted">Versión en texto del mapa de riesgos (versión '+d.version+'). Exhibido en: '+esc(d.exhibicion||'—')+'.</div></div></div>';
+    if (d.todoElLugar.length) h += '<div class="sec-t">En todo el lugar de trabajo</div><div class="filas">'+d.todoElLugar.map(item).join('')+'</div>';
+    d.zonas.forEach(function(z){ h += '<div class="sec-t">'+esc(z.nombre)+'</div>'+(z.riesgos.length?'<div class="filas">'+z.riesgos.map(item).join('')+'</div>':'<p class="muted">Sin riesgos señalados.</p>'); });
+    h += '<p class="muted" style="font-size:12.5px;margin-top:16px">Colores según el nivel del riesgo en la matriz: rojo, anaranjado, amarillo y verde. Si tienes dudas, consulta al Comité Paritario o al Delegado/a de SST.</p>';
+  } else {
+    $('hSub').textContent = d.instalacion+' · '+d.empresa;
+    h += '<div class="cab"><div><h2>'+esc(d.instalacion)+'</h2><div class="muted">'+esc(d.empresa)+'. Vista de consulta: puedes revisar y descargar documentos y dejar tu visto bueno u observaciones. No puedes cambiar nada.</div></div></div>';
+    var M = d.medidas;
+    h += '<div class="resumen-kpi"><div class="tile"><b>'+M.verificadas+'/'+M.total+'</b><span>medidas verificadas</span></div><div class="tile'+(M.vencidas.length?' alerta':'')+'"><b>'+M.vencidas.length+'</b><span>medidas vencidas</span></div><div class="tile"><b>'+(d.programa.version?'v'+d.programa.version:'—')+'</b><span>programa de trabajo'+(d.programa.aprobado?' aprobado':'')+'</span></div></div>';
+    h += '<div class="sec-t">Documentos emitidos</div>'+(d.documentos.length?'<div class="filas">'+d.documentos.map(function(x, i){ return '<div class="fila"><span class="nv"></span><span class="tx"><b>'+esc(x.titulo)+'</b><span class="m">'+(x.persona?esc(x.persona)+' · ':'')+fecha(x.fecha)+'</span><span class="e"><button class="chip" data-x="pubdoc:'+i+'">'+ico('descargar')+'Descargar</button><button class="chip" data-x="pubvb:'+i+'">'+ico('ok')+'Visto bueno u observación</button></span></span></div>'; }).join('')+'</div>':'<div class="empty">Aún no hay documentos.</div>');
+    var lista = function(L){ return '<div class="filas">'+L.map(function(m){ return '<div class="fila"><span class="tx"><b>'+esc(m.medida)+'</b><span class="m">'+esc(m.puesto||'')+(m.plazo?' · plazo '+fecha(m.plazo):'')+'</span></span></div>'; }).join('')+'</div>'; };
+    if (M.vencidas.length) h += '<div class="sec-t">Medidas vencidas</div>'+lista(M.vencidas);
+    if (M.proximas.length) h += '<div class="sec-t">Medidas que vencen en 30 días</div>'+lista(M.proximas);
+    if (d.vistos.length) h += '<div class="sec-t">Vistos buenos registrados</div><div class="filas">'+d.vistos.map(function(v){ return '<div class="fila"><span class="tx"><b>'+esc(v.decision)+': '+esc(v.documento)+'</b><span class="m">'+esc(v.nombre)+' · '+esc(v.rol)+' · '+fecha(v.fecha)+'</span></span></div>'; }).join('')+'</div>';
+  }
+  $('app').innerHTML = h;
+}
+function pubVistoBueno(i){
+  var x = PUBLICO.d.documentos[i];
+  abrirSheet(cabecera('Visto bueno u observación')+'<p class="muted" style="margin-top:0">'+esc(x.titulo)+'</p>'+lab('Tu nombre y apellido')+'<input type="text" id="vbN">'+
+    lab('Tu rol')+'<select id="vbR">'+['Comité Paritario de Higiene y Seguridad','Delegado/a de Seguridad y Salud en el Trabajo','Jefatura','Representante de las personas trabajadoras'].map(function(o){ return '<option>'+o+'</option>'; }).join('')+'</select>'+
+    lab('Decisión')+'<select id="vbD"><option>Visto bueno</option><option>Con observaciones</option></select>'+lab('Comentario (opcional)')+'<textarea id="vbC" rows="3"></textarea>'+
+    '<button class="btn" style="margin-top:12px" id="vbOk">Registrar</button>');
+  $('vbOk').onclick = function(){ busy(true,'Registrando…');
+    pub('vistoBuenoComite', [PUBLICO.token, {nombre:$('vbN').value, rol:$('vbR').value, decision:$('vbD').value, comentario:$('vbC').value, documento:x.titulo}]).then(function(){ busy(false); cerrarSheet(); toast('Registrado. Gracias.'); return pub('verComite', [PUBLICO.token]); })
+      .then(function(d){ PUBLICO.d = d; pintarPublico(); }).catch(function(e){ busy(false); toast(e.message, 6000); }); };
+}
+
+/* ---------- Clics de v34 ---------- */
+document.addEventListener('click', function(e){
+  var f = e.target.closest('[data-fav]'); if (f){ e.preventDefault(); e.stopPropagation(); toggleFav(f.dataset.fav); render(true); return; }
+  if (e.target.closest('#btnBuscar')){ e.preventDefault(); abrirBuscador(); return; }
+  if (e.target.closest('.ttl') && cfg.centro && TABS_CENTRO.indexOf(tab)>=0 && !PUBLICO){ e.preventDefault(); abrirCambioRapido(); return; }
+  var b = e.target.closest('[data-x]'); if (!b) return;
+  var a = b.dataset.x.split(':'), c = a[0];
+  if (b.tagName==='A') return; e.preventDefault();
+  if (c==='cola') return procesarCola(true);
+  if (c==='ircentro'){ cerrarSheet(); return elegirCentro(a[1]); }
+  if (c==='todas'){ cerrarSheet(); return abrirSelectorCentro(); }
+  if (c==='buscar'){ cerrarSheet(); return setTimeout(abrirBuscador, 250); }
+  if (c==='bres') return abrirResultado(BUSCA.r[+a[1]]);
+  if (c==='indemitir') return emitirIndic();
+  if (c==='histcsv') return histCsv();
+  if (c==='estado') return abrirEstadoServidor();
+  if (c==='respaldar'){ busy(true,'Respaldando…'); return run('respaldarAhora').then(function(){ busy(false); toast('Copia de la base de datos guardada en Drive.'); abrirEstadoServidor(); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (c==='exportar') return exportarDatos();
+  if (c==='guia') return iniciarTour();
+  if (c==='novedades') return abrirNovedades(true);
+  if (c==='novok'){ cerrarSheet(); AUTO34 = false; var t0 = ''; try{ t0 = localStorage.getItem('iper_tour')||''; }catch(er){} if (!t0){ if (cfg.centro && tab!=='inicio') irA('inicio'); setTimeout(iniciarTour, 500); } return; }
+  if (c==='toursig'){ if (TOUR.i>=TOUR.p.length-1) return finTour(); TOUR.i++; return pintarTour(); }
+  if (c==='tourant'){ TOUR.i = Math.max(0, TOUR.i-1); return pintarTour(); }
+  if (c==='tourfin') return finTour();
+  if (c==='comnuevo'){ return run('enlaceComite', cfg.centro, 'nuevo').then(function(r){ datos.comite = r; render(true); toast('Enlace listo. Compártelo con el Comité o el Delegado/a.'); }).catch(function(er){ toast(er.message); }); }
+  if (c==='comrevocar'){ return run('enlaceComite', cfg.centro, 'revocar').then(function(r){ datos.comite = r; render(true); toast('Enlace revocado: el anterior ya no funciona.'); }).catch(function(er){ toast(er.message); }); }
+  if (c==='comcopiar'){ var i = $('comUrl'); try{ navigator.clipboard.writeText(i.value).then(function(){ toast('Enlace copiado.'); }); }catch(er){ i.select(); document.execCommand('copy'); toast('Enlace copiado.'); } return; }
+  if (c==='comcompartir'){ try{ navigator.share({title:'Consulta del Comité Paritario', text:'Documentos y medidas de '+nomC(cfg.centro), url:$('comUrl').value}); }catch(er){} return; }
+  if (c==='actanueva'){ ACTA = actaVacia(); ACTA._sucia = true; return render(); }
+  if (c==='actaabrir'){ busy(true,'Abriendo el acta…'); return run('obtenerActa', a[1]).then(function(r){ busy(false); ACTA = r; ACTA._sucia = false; render(); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (!ACTA && /^ac/.test(c)) return;
+  if (c==='acasadd'){ ACTA.asistentes.push({nombre:'', representa:'Personas trabajadoras', calidad:'Titular'}); ACTA._sucia = true; return render(true); }
+  if (c==='acasdel'){ ACTA.asistentes.splice(+a[1],1); ACTA._sucia = true; return render(true); }
+  if (c==='acacadd'){ ACTA.acuerdos.push({texto:'', responsable:'', plazo:'', medida:true}); ACTA._sucia = true; return render(true); }
+  if (c==='acacdel'){ ACTA.acuerdos.splice(+a[1],1); ACTA._sucia = true; return render(true); }
+  if (c==='acguardar') return actaGuardar(false);
+  if (c==='acsalir'){ if (ACTA._sucia) toast('El acta tenía cambios sin guardar.'); ACTA = null; cargarComite(); return render(); }
+  if (c==='acemitir'){ busy(true,'Generando el acta…','PDF para firmar y Word');
+    return actaGuardar(true).then(function(){ return run('emitirActa', ACTA.id, {}); }).then(function(r){ busy(false); ACTA = r.acta; ACTA._sucia = false; datos.medidas = null; datos.docs = null; render(true);
+      mostrarDocs('Acta lista', r, r.medidas?'<div class="note bien" style="margin-bottom:12px">'+r.medidas+' acuerdo(s) quedaron en Medidas y en el programa de trabajo.</div>':''); }).catch(function(er){ busy(false); toast(er.message, 6000); }); }
+  if (c==='acdel'){ var idA = ACTA.id; return run('eliminarActa', idA).then(function(){ ACTA = null; cargarComite(); render(); toast('Acta eliminada.'); }).catch(function(er){ toast(er.message); }); }
+  if (c==='pubdoc'){ var x = PUBLICO.d.documentos[+a[1]]; busy(true,'Descargando…'); return pub('descargarDocComite', [PUBLICO.token, x.id]).then(function(r){ busy(false); descargarArchivo(r.nombre, r.mime, r.data, true); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (c==='pubvb') return pubVistoBueno(+a[1]);
+}, true);
+
 /* ======================= v30: menú lateral por módulos ======================= */
 var MENU = [
   ['Instalación', [['resumen','inicio','Resumen y avance'], ['ficha','edificio','Ficha de la instalación']]],
   ['Riesgos', [['evaluar','evaluar','Evaluar puesto'], ['matriz','matriz','Matriz IPER']]],
   ['Planificación', [['programa','programa','Programa de trabajo'], ['medidas','medidas','Medidas y plazos'], ['mapa','mapa','Mapa de riesgos']]],
   ['Terreno', [['insp','inspeccion','Inspecciones'], ['obs','ojo','Observaciones de conducta']]],
-  ['Accidentes', [['inv','accidente','Investigación de accidentes']]],
+  ['Accidentes y enfermedades', [['inv','accidente','Investigaciones'], ['indic','indicadores','Indicadores']]],
+  ['Comité Paritario', [['comite','comite','Comité y actas']]],
   ['Personas', [['personal','personas','Nómina'], ['emitir','emitir','Emitir documentos']]],
-  ['Documentos', [['emitidos','docs','Documentos emitidos']]]
+  ['Documentos', [['emitidos','docs','Documentos emitidos'], ['hist','historial','Historial de cambios']]]
 ];
 function modActivo(){
   if (tab==='inicio') return 'resumen'; if (tab==='evaluar') return 'evaluar'; if (tab==='matriz') return 'matriz';
@@ -5572,7 +6048,7 @@ function irModulo(k){
   if (k==='admin'){ irA('admin'); return; }
   if (k==='ficha'){ abrirCentro(cfg.centro); return; }
   if (k==='resumen') return irA('inicio');
-  if (k==='evaluar' || k==='matriz' || k==='personal' || k==='emitir' || k==='emitidos' || k==='inv' || k==='mapa') return irA(k);
+  if (k==='evaluar' || k==='matriz' || k==='personal' || k==='emitir' || k==='emitidos' || k==='inv' || k==='mapa' || k==='indic' || k==='hist' || k==='comite') return irA(k);
   subMed = {programa:'programa', medidas:'medidas', insp:'insp', obs:'obs'}[k] || 'medidas';
   irA('medidas');
 }
@@ -5618,21 +6094,26 @@ function renderInv(){
   if (!cfg.centro) return [sinCentro(),''];
   if (INV) return renderInvEditor();
   if (!online()) return [sinConexionMsg(),''];
-  var L = datos.inv, h = '<div class="cab"><div><h2>Investigación de accidentes</h2><div class="muted">Método del árbol de causas. Tú reúnes antecedentes y fotos; la IA te orienta como perito y arma el análisis.</div></div></div>';
+  var L = datos.inv, h = '<div class="cab"><div><h2>Investigaciones</h2><div class="muted">Accidentes del trabajo y enfermedades profesionales, con el método del árbol de causas. Tú reúnes antecedentes y fotos; la IA te orienta como perito y arma el análisis.</div></div></div>';
   if (!L) return [h+cargando(),''];
   if (L.error) return [h+'<div class="empty">No se pudo cargar la lista.</div>',''];
   var bar = puede('evaluador') ? '<button class="btn" data-g="invnueva">'+ico('accidente')+'Nueva investigación</button>' : '';
-  if (!L.length) return [h+'<div class="empty">Aún no hay investigaciones en esta instalación.</div>', bar];
+  if (!L.length) return [h+'<div class="empty">Aún no hay investigaciones en esta instalación. Con "Nueva investigación" eliges si es un accidente o una enfermedad profesional.</div>', bar];
   h += '<div class="filas">'+L.map(function(x){
     var est = x.estado==='Cerrada' ? bdg('ok sm','Cerrada') : x.pdf ? bdg('blue sm','Informe v'+x.version) : x.analizada ? bdg('warn sm','Analizada') : bdg('neu sm','En curso');
+    if (x.tipo==='EP') return '<div class="fila" data-g="invabrir:'+x.id+'"><span class="nv Importante"></span><span class="tx"><b>'+esc(x.persona||'Persona sin indicar')+'</b>'+
+      '<span class="m">Enfermedad profesional'+(x.agente?' · '+esc(x.agente):'')+(x.fecha?' · '+fIso(x.fecha):'')+(x.puesto?' · '+esc(x.puesto):'')+'</span><span class="e">'+est+(x.calificacion?bdg('neu sm', x.calificacion):'')+'<span class="muted" style="font-size:12.5px">'+x.fotos+' archivo(s)</span></span></span>'+
+      '<span class="chev" style="margin-right:12px">'+ico('chev')+'</span></div>';
     return '<div class="fila" data-g="invabrir:'+x.id+'"><span class="nv '+(x.gravedad==='Fatal'||x.gravedad==='Grave'?'Intolerable':'Importante')+'"></span><span class="tx"><b>'+esc(x.persona||'Persona sin indicar')+'</b>'+
       '<span class="m">'+(x.fecha?fIso(x.fecha):'Sin fecha')+(x.puesto?' · '+esc(x.puesto):'')+(x.lugar?' · '+esc(x.lugar):'')+'</span><span class="e">'+est+(x.gravedad?bdg((x.gravedad==='Leve'?'neu':'crit')+' sm', x.gravedad):'')+'<span class="muted" style="font-size:12.5px">'+x.fotos+' foto(s)</span></span></span>'+
       '<span class="chev" style="margin-right:12px">'+ico('chev')+'</span></div>'; }).join('')+'</div>';
   return [h, bar];
 }
-function invNueva(){
+function invNueva(tipo){
   var b = null; try{ b = JSON.parse(localStorage.getItem('inv:'+idC(cfg.centro)+':nueva')||'null'); }catch(e){}
-  INV = b || invVacia(); INV_CTX = null; INV_ABIERTA = {primeras:true}; INV_SUCIA = !!b;
+  if (!b && !tipo) return invElegirTipo();
+  cerrarSheet();
+  INV = b || (tipo==='EP' ? invVaciaEP() : invVacia()); INV_CTX = null; INV_ABIERTA = {primeras:true}; INV_SUCIA = !!b;
   if (!datos.personal) cargar('personal');
   render(); if (b) toast('Se recuperó la investigación que estabas llenando.');
 }
@@ -5640,7 +6121,7 @@ function invAbrir(id){
   busy(true,'Abriendo la investigación…');
   run('obtenerInvestigacion', id).then(function(j){
     busy(false); var loc = null; try{ loc = JSON.parse(localStorage.getItem('inv:'+idC(cfg.centro)+':'+id)||'null'); }catch(e){}
-    INV = j; if (!INV.documental || !(INV.documental.items||[]).length) INV.documental = invVacia().documental;
+    INV = j; if (!INV.documental || !(INV.documental.items||[]).length) INV.documental = (j.tipoInv==='EP'?invVaciaEP():invVacia()).documental;
     if (loc && loc._sucia){ INV = Object.assign(j, loc, {fotos:j.fotos, pdf:j.pdf, version:j.version, estado:j.estado}); INV_SUCIA = true; toast('Había cambios sin guardar en este teléfono: se recuperaron.'); } else INV_SUCIA = false;
     INV_ABIERTA = {}; INV_CTX = null; if (!datos.personal) cargar('personal'); invCargarCtx(); render();
   }).catch(function(e){ busy(false); toast(e.message); });
@@ -5651,6 +6132,7 @@ function invCargarCtx(){
 }
 /** Lo que la app ya sabe de la persona y del puesto se marca solo en la revisión documental (editable). */
 function invAutoDocumental(){
+  if (esEP()) return invAutoDocEP();
   if (!INV_CTX || !INV.documental) return; var C = INV_CTX, it = INV.documental.items, set = function(i, res, obs){ var x = it[i]; if (x && !x.manual){ x.res = res; x.obs = obs; x.auto = true; } };
   if (C.persona){
     set(0, C.documentos.irl?'Sí':'No', C.documentos.irl?'Registrada en la app el '+fecha(C.documentos.irl):'Sin registro en la app');
@@ -5694,11 +6176,12 @@ function iArea(path, et, ph, filas, ayudaTxt){ var id = 'iv_'+path.replace(/\./g
 function iSeg(path, et, ops){ var v = invGet(path)||''; return lab(et)+'<div class="seg">'+ops.map(function(o){ return '<button type="button" data-g="ivseg:'+path+':'+o+'" class="'+(v===o?'on':'')+'">'+o+'</button>'; }).join('')+'</div>'; }
 function iChk(path, txt){ return '<label class="chk" style="margin-top:6px"><input type="checkbox" data-iv="'+path+'"'+(invGet(path)?' checked':'')+'> '+txt+'</label>'; }
 function preguntasHtml(tipo){
-  var ia = ((INV.orientacion||{}).preguntas||{})[tipo] || [], base = PREG_INV[tipo] || [];
+  var ia = ((INV.orientacion||{}).preguntas||{})[tipo] || [], base = (esEP()?PREG_EP:PREG_INV)[tipo] || [];
   return '<details class="mas-info"><summary>Preguntas sugeridas'+(ia.length?' (incluye las del perito IA)':'')+'</summary><ul style="margin:0 0 8px 18px;padding:0;font-size:14px">'+
     ia.map(function(q){ return '<li style="margin-bottom:4px"><b>'+esc(q)+'</b></li>'; }).join('')+base.map(function(q){ return '<li style="margin-bottom:4px">'+esc(q)+'</li>'; }).join('')+'</ul></details>';
 }
 function renderInvEditor(){
+  if (esEP()) return renderEPEditor();
   var X = INV, e = X.evento, a = X.accidentado, p = X.primeras, d = X.declaraciones, s = X.sitio||{}, A = X.analisis, ed = puede('evaluador');
   var h = '<div class="cab"><div><h2>Investigación de accidente</h2><div class="muted">'+(a.nombre?esc(a.nombre)+' · ':'')+(e.fecha?fIso(e.fecha):'Fecha por indicar')+(X.id?'':' · sin guardar en el servidor')+'</div></div>'+
     (X.estado==='Cerrada'?bdg('ok','Cerrada'):'')+'</div>';
@@ -5776,9 +6259,14 @@ function renderInvEditor(){
   h += invSec('analisis', 7, 'Análisis: árbol de causas', A&&A.hechos ? A.hechos.length+' hechos' : 'Pendiente',
     (A&&A.hechos ? invAnalisisHtml(A) : '<p class="muted" style="margin-top:0">La IA actúa como perito: arma el relato objetivo, lista los hechos, construye el árbol de causas, clasifica las causas según la matriz de la Guía técnica, revisa la consistencia entre el mecanismo y las lesiones y propone medidas. Tú lo revisas y ajustas.</p>')+
     (ed?'<button class="btn'+(A&&A.hechos?' sec':'')+'" data-g="invanaliza"'+(listo?'':' disabled')+'>'+ico('ia')+(A&&A.hechos?'Volver a analizar con la IA':'Analizar con el perito IA')+'</button>'+(listo?'':'<p class="muted" style="font-size:13px">Faltan: fecha, lesión y la declaración o las observaciones del sitio.</p>'):''));
-  // 8. Informe
+  h += invInformeSec(X, A, ed, 8);
+  var bar = '<button class="btn sec" style="flex:0 0 34%" data-g="invsalir">Salir</button><button class="btn" data-g="invguardar">'+(INV_SUCIA||!X.id?'Guardar avance':'Guardado ✓')+'</button>';
+  return [h, bar];
+}
+
+function invInformeSec(X, A, ed, n){
   var F = X.firmas||{};
-  h += invSec('informe', 8, 'Informe y firmas', X.pdf ? 'Versión '+X.version : 'Pendiente',
+  return invSec('informe', n, 'Informe y firmas', X.pdf ? 'Versión '+X.version : 'Pendiente',
     '<div class="grid2"><div>'+iFec('inicio','Inicio de la investigación')+'</div><div>'+iFec('termino','Término de la investigación')+'</div></div>'+
     '<div class="sub2" style="margin-top:12px">Quiénes firman el informe</div><div class="pista">Elige el rol de cada firmante. Si dejas el nombre en blanco, el informe deja la línea para completar a mano.</div>'+
     firmantesInv().map(function(f, k){ return '<div class="card" style="padding:12px;margin:8px 0"><div class="lbl"><b>Firma '+(k+1)+'</b>'+(ed?'<button class="x" data-g="invfdel:'+k+'" aria-label="Quitar firmante">×</button>':'')+'</div>'+
@@ -5789,6 +6277,172 @@ function renderInvEditor(){
     (X.pdf?'<div class="acts"><a class="chip" href="'+esc(X.pdf)+'" target="_blank" rel="noopener">'+ico('descargar')+'Último PDF (v'+X.version+')</a>'+(X.word?'<a class="chip" href="'+esc(X.word)+'" target="_blank" rel="noopener">Word</a>':'')+'</div>':'')+
     (ed?'<button class="btn" style="margin-top:10px" data-g="invemitir"'+(A&&A.hechos?'':' disabled')+'>'+ico('emitir')+'Emitir informe (PDF y Word)</button>':'')+
     (puede('validador')&&X.id?'<button class="btn ghost" style="width:100%;margin-top:8px;color:var(--int)" data-g="invdel">'+ico('borrar')+'Eliminar investigación</button>':''));
+}
+
+/* ======================= v33: Investigación de enfermedades profesionales ======================= */
+var GRUPOS_EP = {
+  'Ruido (hipoacusia)':'PREXOR (vigilancia de la pérdida auditiva por exposición a ruido)',
+  'Sílice (silicosis)':'Protocolo de vigilancia de trabajadores expuestos a sílice (PLANESI)',
+  'Trastornos musculoesqueléticos de extremidades superiores':'Norma técnica TMERT-EESS',
+  'Manejo manual de carga (columna)':'Guía técnica de manejo o manipulación manual de carga',
+  'Salud mental (factores psicosociales)':'Protocolo de vigilancia de riesgos psicosociales en el trabajo (CEAL-SM)',
+  'Agentes químicos (solventes, metales, gases, polvos)':'Límites permisibles del D.S. N° 594 y protocolo específico, si existe',
+  'Plaguicidas':'Protocolo de vigilancia de trabajadores expuestos a plaguicidas',
+  'Dermatitis o afección de la piel':'Evaluación de agentes químicos o biológicos en contacto con la piel',
+  'Agentes biológicos':'Bioseguridad y vigilancia según el agente',
+  'Radiación UV de origen solar':'Guía técnica de radiación UV de origen solar',
+  'Hipobaria intermitente crónica (gran altitud)':'Guía técnica de hipobaria intermitente crónica',
+  'Vibraciones':'Límites del D.S. N° 594 para vibraciones',
+  'Otro agente':''
+};
+var FOTO_CATS_EP = [['Vista general del puesto o área','Que se vea dónde se trabaja y cómo está distribuido.'],['Fuente del agente','Máquina, proceso, producto químico (con su etiqueta), carga o puesto que genera la exposición.'],
+  ['Controles existentes','Extracción, encierros, aislamiento, ayudas mecánicas, pausas, señalización.'],['EPP que se usa','Tipo, estado y si es adecuado al agente.'],
+  ['Postura o movimiento de la tarea','Si el agente es ergonómico: la tarea en su ciclo habitual, sin mostrar el rostro.'],
+  ['Documento o registro','Sube la evaluación ambiental o ergonómica, informes del organismo administrador, registros de capacitación o de EPP. No subas fichas clínicas ni exámenes médicos.'],['Otra evidencia','']];
+var DOC_EP = ['Agente o factor de riesgo identificado en la matriz para el puesto','Evaluación cuantitativa o ergonómica del agente realizada y vigente','Persona incorporada al programa de vigilancia del protocolo',
+  'Información de los riesgos laborales (IRL) entregada','Capacitación sobre el agente y sus medidas de control','Entrega de EPP adecuado al agente registrada','Medidas de control de la matriz implementadas',
+  'Medidas prescritas antes por el organismo administrador cumplidas','Programa de trabajo preventivo contempla el agente','Exámenes de vigilancia realizados según el protocolo (solo si se hicieron, sin resultados)'];
+var PREG_EP = {
+  accidentado:['¿Desde cuándo hace estas tareas y en qué otros puestos (aquí o en otras empresas) estuvo expuesto/a al mismo agente?','Describa una jornada habitual: qué tareas, cuánto tiempo y con qué frecuencia.','¿Qué controles y qué EPP existen? ¿Los usa siempre? ¿Qué dificulta usarlos?','¿Ha habido cambios en el proceso, los equipos, la producción o los turnos?','¿Recibió información y capacitación sobre este riesgo? ¿Cuándo?'],
+  testigos:['¿Qué tareas hace y cuánto tiempo al día?','¿Qué controles y EPP existen y cómo funcionan en la práctica?','¿Ha notado cambios en el área o en la carga de trabajo?'],
+  jefatura:['¿Cómo se organizan las tareas, los turnos y las rotaciones del puesto?','¿Se ha evaluado el agente? ¿Cuándo y con qué resultado?','¿Qué medidas se han implementado y cuáles están pendientes?','¿Cuántas personas hacen tareas similares?']
+};
+function esEP(){ return !!(INV && INV.tipoInv==='EP'); }
+function fotoCats(){ return esEP() ? FOTO_CATS_EP : FOTO_CATS; }
+function invVaciaEP(){ return {id:null, tipoInv:'EP', inicio:hoyIso(), primeras:{}, accidentado:{}, evento:{}, ep:{calificacion:'Enfermedad profesional', organismo:''}, exposicion:{}, prescritas:{lista:[]},
+  declaraciones:{testigos:[]}, documental:{items:DOC_EP.map(function(t){ return {txt:t, res:'', obs:''}; })}, firmas:{}, fotos:[]}; }
+function invElegirTipo(){
+  abrirSheet(cabecera('¿Qué vas a investigar?')+'<div class="list menu-acc">'+
+    '<button class="li" data-g="invtipo:AT">'+ico('accidente')+'<span class="tx"><b>Accidente del trabajo o de trayecto</b><span>Hecho puntual con lesión. Método del árbol de causas.</span></span></button>'+
+    '<button class="li" data-g="invtipo:EP">'+ico('salud')+'<span class="tx"><b>Enfermedad profesional</b><span>Enfermedad denunciada (DIEP) o calificada por el organismo administrador. Se investiga la historia de exposición al agente.</span></span></button></div>');
+}
+function invAutoDocEP(){
+  if (!INV_CTX || !INV.documental) return; var C = INV_CTX, it = INV.documental.items, set = function(i, res, obs){ var x = it[i]; if (x && !x.manual){ x.res = res; x.obs = obs; x.auto = true; } };
+  if (C.riesgos.length && it[0] && !it[0].manual) it[0].obs = it[0].obs || 'Riesgos del puesto en la matriz: '+unicosTxt(C.riesgos.map(function(r){ return r.riesgo+' ('+r.nivel+')'; })).slice(0,6).join('; ');
+  if (!C.riesgos.length) set(0, 'No', 'El puesto no tiene riesgos evaluados en la matriz de la app');
+  if (C.persona){
+    set(3, C.documentos.irl?'Sí':'No', C.documentos.irl?'Registrada en la app el '+fecha(C.documentos.irl):'Sin registro en la app');
+    set(5, C.documentos.epp?'Sí':'No', C.documentos.epp?'Registrada el '+fecha(C.documentos.epp):'Sin registro en la app');
+  }
+  if (C.medidasPuesto.length){ var ver = C.medidasPuesto.filter(function(m){ return m.estado==='Verificada'; }).length; set(6, ver===C.medidasPuesto.length?'Sí':'No', ver+' de '+C.medidasPuesto.length+' medidas del puesto verificadas'); }
+}
+function guiaEP(){
+  var X = INV, p = X.primeras||{}, ep = X.ep||{}, ex = X.exposicion||{}, d = X.declaraciones||{}, pr = X.prescritas||{}, f = X.fotos||[], out = [], hoy = Date.now();
+  (pr.lista||[]).forEach(function(m){ if (!m.medida || !m.plazo || m.estado==='Implementada') return; var dias = Math.ceil((new Date(m.plazo+'T23:59:00')-hoy)/864e5);
+    if (dias < 0) out.push(['crit','Medida prescrita vencida hace '+(-dias)+' día(s): "'+m.medida+'". El organismo administrador verifica el cumplimiento y puede informar el incumplimiento.']);
+    else if (dias <= 15) out.push(['warn','Medida prescrita por vencer en '+dias+' día(s): "'+m.medida+'".']); });
+  if (!p.diepEnviada) out.push(['warn','La enfermedad se denuncia con la DIEP al organismo administrador, que la evalúa y califica. Márcala como enviada cuando lo esté.']);
+  if (!p.cphs) out.push(['info','Informa al Comité Paritario o al Delegado/a de SST: investigar las causas de las enfermedades profesionales es una de sus funciones.']);
+  if (!ep.grupo) out.push(['warn','Indica el grupo de la enfermedad y el agente: así la app te muestra el protocolo de vigilancia que aplica.']);
+  else if (GRUPOS_EP[ep.grupo]) out.push(['info','Protocolo o guía aplicable: '+GRUPOS_EP[ep.grupo]+'. Revisa si la persona y quienes hacen tareas similares están en vigilancia.']);
+  if (ep.calificacion==='En proceso de calificación') out.push(['info','Mientras se califica ya puedes investigar la exposición. El informe final conviene emitirlo con la resolución.']);
+  if (!ex.tareas || !ex.horasDia || !ex.anios) out.push(['warn','Reconstruye la historia de exposición: tareas, horas al día, días a la semana y años, incluidos los puestos anteriores con el mismo agente.']);
+  if (!ex.medicion) out.push(['info','Revisa si el agente se evaluó (mediciones ambientales o evaluación ergonómica) y cuándo. Si no existe, pídela al organismo administrador.']);
+  if (!f.length) out.push(['warn','Fotografía el puesto, la fuente del agente y los controles existentes, en una jornada habitual.']);
+  if (!d.accidentado) out.push(['warn','Toma la declaración de la persona sobre su historia de exposición. No preguntes por su diagnóstico ni pidas documentos médicos.']);
+  if (ep.calificacion==='Enfermedad profesional' && !(pr.lista||[]).some(function(m){ return m && m.medida; })) out.push(['info','El organismo administrador prescribe medidas dentro de 15 días hábiles desde la calificación, con un plazo de hasta 90 días corridos. Regístralas en la sección 7 cuando lleguen.']);
+  if (ex.expuestos) out.push(['info','Considera a las demás personas expuestas ('+ex.expuestos+'): deben evaluarse y, si corresponde, incorporarse a la vigilancia.']);
+  out.push(['info','Una enfermedad profesional obliga a revisar la evaluación del riesgo en la matriz del puesto y el programa de trabajo.']);
+  out.push(['info','Trata la información de salud con reserva: en el informe va solo la enfermedad tal como figura en la resolución, sin antecedentes clínicos.']);
+  if (listoEP()) out.push(['ok','Ya hay antecedentes mínimos para el análisis del árbol de causas.']);
+  return out;
+}
+function listoEP(){ var ep = INV.ep||{}, ex = INV.exposicion||{}, d = INV.declaraciones||{}; return !!(ep.grupo && (ex.tareas||ex.fuente) && (d.accidentado||ex.observaciones)); }
+function guiaCardHtml(G, O, ed){
+  return '<div class="card perito"><div class="lbl"><span><b style="font-size:16px">'+ico('escudo')+' Guía del perito</b></span></div>'+
+    '<ul class="guia">'+G.slice(0,3).map(function(g){ return '<li class="'+g[0]+'">'+esc(g[1])+'</li>'; }).join('')+'</ul>'+
+    (G.length>3?'<details class="mas-info"><summary>Ver '+(G.length-3)+' indicación(es) más</summary><ul class="guia" style="margin-top:0">'+G.slice(3).map(function(g){ return '<li class="'+g[0]+'">'+esc(g[1])+'</li>'; }).join('')+'</ul></details>':'')+
+    (O ? '<details class="mas-info" open><summary>Orientación de la IA ('+fecha(O.fecha)+')</summary>'+(O.etapa?'<p style="margin:0 0 6px"><b>'+esc(O.etapa)+'</b></p>':'')+
+      [['Siguientes pasos', O.siguientes], ['Fotos, mediciones o evaluaciones que faltan', O.fotos], ['Documentos para revisar', O.documentos], ['Inconsistencias o vacíos', O.inconsistencias], ['Alertas', O.alertas]].filter(function(x){ return (x[1]||[]).length; })
+        .map(function(x){ return '<div style="font-weight:800;font-size:13.5px;margin-top:6px">'+x[0]+'</div><ul style="margin:2px 0 4px 18px;padding:0;font-size:14px">'+x[1].map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>'; }).join('')+'</details>' : '')+
+    (ed?'<button class="btn sec" style="margin-top:8px" data-g="invorienta">'+ico('ia')+(O?'Pedir nueva orientación al perito IA':'Pedir orientación al perito IA')+'</button>':'')+'</div>';
+}
+function selIv(path, et, ops){ var v = invGet(path)||''; return lab(et)+'<select data-iv="'+path+'">'+ops.map(function(o){ return '<option'+(v===o?' selected':'')+'>'+esc(o)+'</option>'; }).join('')+'</select>'; }
+function fotosInvHtml(X, ed){
+  var fotos = X.fotos||[], pend = INV_FOTOS_PEND.filter(function(f){ return f.inv===(X.id||'nueva'); }), C = fotoCats();
+  return (fotos.length||pend.length ? '<div class="fotos-inv">'+fotos.map(function(f){ return '<div class="fi-it"><a href="'+esc(f.url)+'" target="_blank" rel="noopener" class="fi-th">'+ico(f.archivo?'docs':'foto')+'</a><div class="tx"><b>'+esc(f.archivo||f.cat)+'</b><span>'+esc(f.archivo?f.cat+(f.desc?' · '+f.desc:''):(f.desc||''))+'</span></div>'+(ed?'<button class="x" data-g="invfq:'+f.fileId+'" aria-label="Quitar">×</button>':'')+'</div>'; }).join('')+
+      pend.map(function(f){ return '<div class="fi-it">'+(f.thumb?'<img src="'+f.thumb+'" class="fi-img" alt="">':'<span class="fi-th">'+ico('docs')+'</span>')+'<div class="tx"><b>'+esc(f.nombre||f.cat)+'</b><span>'+esc(f.desc||'')+' · pendiente de subir</span></div></div>'; }).join('')+'</div>' : '<p class="muted">Sin fotografías ni documentos.</p>')+
+    (ed?'<div class="list" style="margin-top:8px">'+C.map(function(c,i){ var n = fotos.filter(function(f){ return f.cat===c[0]; }).length;
+      return '<button class="li" data-g="invfoto:'+i+'"><span class="ok-i '+(n?'si':'no')+'">'+ico(n?'ok':'foto')+'</span><span class="tx"><b class="wrap">'+c[0]+(n?' ('+n+')':'')+'</b><span>'+esc(c[1])+'</span></span>'+ico('mas')+'</button>'; }).join('')+'</div>':'');
+}
+function renderEPEditor(){
+  var X = INV, a = X.accidentado, p = X.primeras, ep = X.ep||(X.ep={}), ex = X.exposicion||(X.exposicion={}), pr = X.prescritas||(X.prescritas={lista:[]}), d = X.declaraciones, A = X.analisis, ed = puede('evaluador');
+  var h = '<div class="cab"><div><h2>Investigación de enfermedad profesional</h2><div class="muted">'+(a.nombre?esc(a.nombre)+' · ':'')+(ep.grupo?esc(ep.grupo):'Agente por indicar')+(X.id?'':' · sin guardar en el servidor')+'</div></div>'+(X.estado==='Cerrada'?bdg('ok','Cerrada'):'')+'</div>';
+  h += guiaCardHtml(guiaEP(), X.orientacion, ed);
+  // 1. Denuncia y calificación
+  h += invSec('primeras', 1, 'Denuncia y calificación', (ep.calificacion||'')+(p.diepEnviada?' · DIEP enviada':''),
+    iChk('primeras.diepEnviada','DIEP enviada al organismo administrador')+iChk('primeras.derivada','Persona derivada a evaluación del organismo administrador')+iChk('primeras.cphs','Comité Paritario o Delegado/a informado')+
+    selIv('ep.calificacion','Calificación del organismo administrador',['En proceso de calificación','Enfermedad profesional','De origen común'])+
+    '<div class="grid2"><div>'+iFec('ep.fechaCalificacion','Fecha de la resolución de calificación')+'</div><div>'+iTxt('ep.organismo','Organismo administrador','Mutualidad o ISL')+'</div></div>'+
+    selIv('ep.grupo','Grupo de enfermedad o agente',[''].concat(Object.keys(GRUPOS_EP)))+
+    (ep.grupo&&GRUPOS_EP[ep.grupo]?'<div class="pista">Protocolo o guía aplicable: <b>'+esc(GRUPOS_EP[ep.grupo])+'</b></div>':'')+
+    iTxt('ep.enfermedad','Enfermedad según la resolución','Tal como figura en la resolución')+'<div class="pista">Solo el nombre de la enfermedad calificada. No agregues síntomas, exámenes ni otros antecedentes clínicos.</div>'+
+    iTxt('ep.agente','Agente o factor de riesgo específico','Ej.: ruido de sierra circular; vapores de solvente; levantamiento de sacos de 25 kg'));
+  // 2. Persona
+  var D = datos.personal, opP = D ? D.personas : [];
+  h += invSec('persona', 2, 'Persona trabajadora', a.nombre ? esc(a.nombre) : 'Por completar',
+    lab('Elegir de la nómina')+'<select id="ivPers"><option value="">'+(D?'Elige una persona…':'Cargando nómina…')+'</option>'+opP.map(function(x){ return '<option value="'+x.id+'"'+(a.trabajadorId===x.id?' selected':'')+'>'+esc(x.nombre)+' · '+esc(x.puesto)+'</option>'; }).join('')+'</select>'+
+    '<div class="grid2"><div>'+iTxt('accidentado.nombre','Nombre')+'</div><div>'+iTxt('accidentado.rut','RUT')+'</div></div>'+
+    '<div class="grid2"><div>'+iTxt('accidentado.cargo','Cargo o puesto')+'</div><div>'+iFec('accidentado.fechaNacimiento','Fecha de nacimiento')+'</div></div>'+
+    '<div class="grid2"><div>'+iFec('accidentado.fechaContrato','Fecha de ingreso')+'</div><div>'+selIv('accidentado.tipoContrato','Tipo de contrato',['','Indefinido','Plazo fijo','Por obra o faena','Honorarios','Servicios transitorios'])+'</div></div>'+
+    iTxt('accidentado.jornada','Jornada y turno','Ej.: turno 4x4, 12 horas')+
+    iArea('accidentado.puestosAnteriores','Puestos anteriores con exposición al mismo agente','Ej.: 2015-2019, operador de prensa en otra empresa del rubro metalmecánico.',2,'En esta u otras entidades empleadoras, con años aproximados.')+
+    '<p class="muted" style="font-size:13px">Edad: <b>'+(a.edad?a.edad+' años':'—')+'</b> · Antigüedad en el cargo: <b>'+(a.antiguedad||'—')+'</b> (se calculan solas).</p>');
+  // 3. Exposición
+  var tareas = INV_CTX ? INV_CTX.tareas : [];
+  h += invSec('expo', 3, 'Historia de exposición', ex.tareas ? [ex.horasDia?ex.horasDia+' h/día':'', ex.anios||''].filter(String).join(' · ')||'En curso' : 'Por completar',
+    iTxt('exposicion.area','Área o lugar de trabajo','Ej.: línea de corte, bodega de químicos')+
+    (tareas.length ? lab('Tarea principal de la matriz')+'<select id="ivTarea"><option value="">Otra (escribir abajo)</option>'+tareas.map(function(t){ return '<option value="'+t.id+'"'+(X.tareaId===t.id?' selected':'')+'>'+esc(t.tarea)+'</option>'; }).join('')+'</select>' : '')+
+    iArea('exposicion.tareas','Tareas con exposición','Ej.: corte de perfiles con sierra circular; limpieza de piezas con solvente.',2)+
+    '<div class="grid3"><div>'+iTxt('exposicion.horasDia','Horas al día','Ej.: 6')+'</div><div>'+iTxt('exposicion.diasSemana','Días a la semana','Ej.: 5')+'</div><div>'+iTxt('exposicion.anios','Tiempo total','Ej.: 8 años')+'</div></div>'+
+    iTxt('exposicion.fuente','Fuente del agente','Máquina, proceso, producto o carga que lo genera')+
+    iArea('exposicion.ingenieria','Controles de ingeniería existentes','Ej.: extracción localizada sin mantención desde 2023; cabina insonorizada sin puerta.',2)+
+    iArea('exposicion.administrativos','Controles administrativos existentes','Ej.: rotación cada 2 horas; pausas; señalización; PTS.',2)+
+    iTxt('exposicion.epp','EPP que se usa','Tipo, estado y si es adecuado al agente')+
+    iSeg('exposicion.medicion','¿El agente fue evaluado?',['Sí, vigente','Sí, antigua','No','No sé'])+
+    iTxt('exposicion.medicionDetalle','Resultado y fecha de la evaluación','Ej.: dosis de ruido 180 % (2022, organismo administrador)')+
+    iSeg('exposicion.vigilancia','¿La persona estaba en el programa de vigilancia?',['Sí','No','No sé'])+
+    iTxt('exposicion.expuestos','Otras personas expuestas en el mismo puesto o grupo','Ej.: 6 personas del turno A y B'));
+  // 4. Puesto y evidencias
+  h += invSec('sitio', 4, 'Inspección del puesto, fotografías y documentos', (X.fotos||[]).length+' archivo(s)',
+    iArea('exposicion.observaciones','Observaciones de la inspección del puesto','Ej.: sierra sin encierro; extracción apagada al momento de la visita; protectores auditivos tipo copa con almohadillas deterioradas.',4,
+      'Visita el puesto en una jornada habitual. Describe lo que ves y puedes medir: la fuente del agente, distancias, tiempos de ciclo, controles y su estado, orden y ventilación.')+
+    '<div class="sec-t" style="margin-top:14px">Fotografías y documentos</div>'+fotosInvHtml(X, ed));
+  // 5. Declaraciones
+  var tes = d.testigos||[];
+  h += invSec('decl', 5, 'Declaraciones', [d.accidentado?'persona':'', tes.filter(function(t){ return t&&t.declaracion; }).length?tes.length+' compañero/a(s)':'', d.jefatura?'jefatura':''].filter(String).join(' · ')||'Por tomar',
+    '<div class="sub2">Persona trabajadora</div>'+preguntasHtml('accidentado')+iArea('declaraciones.accidentado','Declaración sobre su historia de exposición (en sus palabras)','Yo… declaro que desde el año…',5,'Escribe lo que dice la persona sobre su trabajo y su exposición, sin corregir. No registres antecedentes médicos.')+
+    '<div class="sub2" style="margin-top:14px">Compañeros/as del mismo puesto</div>'+preguntasHtml('testigos')+
+    tes.map(function(t,k){ return '<div class="card" style="padding:12px;margin:8px 0"><div class="lbl"><b>Compañero/a '+(k+1)+'</b><button class="x" data-g="invtdel:'+k+'" aria-label="Quitar">×</button></div>'+
+      '<div class="grid2"><div>'+iTxt('declaraciones.testigos.'+k+'.nombre','Nombre')+'</div><div>'+iTxt('declaraciones.testigos.'+k+'.cargo','Cargo')+'</div></div>'+
+      iArea('declaraciones.testigos.'+k+'.declaracion','Declaración','Tareas, tiempos, controles y cambios',3)+'</div>'; }).join('')+
+    (ed?'<button class="btn sec" data-g="invtadd">'+ico('mas')+'Agregar compañero/a</button>':'')+
+    '<div class="sub2" style="margin-top:14px">Jefatura directa</div>'+preguntasHtml('jefatura')+
+    '<div class="grid2"><div>'+iTxt('declaraciones.jefaturaNombre','Nombre')+'</div><div>'+iTxt('declaraciones.jefaturaCargo','Cargo')+'</div></div>'+iArea('declaraciones.jefatura','Declaración de la jefatura','',3));
+  // 6. Revisión documental
+  var it = X.documental.items||[], hechos = it.filter(function(i){ return i.res; }).length;
+  h += invSec('doc', 6, 'Revisión documental', hechos+' de '+it.length,
+    '<p class="muted" style="margin-top:0;font-size:13.5px">'+(INV_CTX&&INV_CTX.persona?'Lo marcado con <b>app</b> viene de los registros de la app; puedes cambiarlo.':'Elige a la persona de la nómina para completar lo que la app ya sabe.')+'</p>'+
+    it.map(function(i,k){ return '<div class="docinv"><div class="lbl"><b style="font-size:14.5px">'+esc(i.txt)+'</b>'+(i.auto&&!i.manual?'<span class="bdg blue sm">app</span>':'')+'</div>'+
+      '<div class="seg">'+['Sí','No','No aplica'].map(function(o){ return '<button type="button" data-g="ivdoc:'+k+':'+o+'" class="'+(i.res===o?'on '+(o==='Sí'?'r-ok':o==='No'?'r-mal':'r-na'):'')+'">'+o+'</button>'; }).join('')+'</div>'+
+      '<input type="text" data-iv="documental.items.'+k+'.obs" value="'+esc(i.obs||'')+'" placeholder="Observación" style="margin-top:6px"></div>'; }).join(''));
+  // 7. Medidas prescritas
+  var L = pr.lista||[];
+  h += invSec('presc', 7, 'Medidas prescritas por el organismo administrador', L.filter(function(m){ return m&&m.medida; }).length+' medida(s)',
+    '<div class="pista">El organismo administrador las prescribe dentro de 15 días hábiles desde la calificación, con un plazo de cumplimiento de hasta 90 días corridos, y luego verifica. Al emitir el informe pasan a Medidas y al programa de trabajo con su plazo.</div>'+
+    iFec('prescritas.fechaNotificacion','Fecha en que se notificaron')+
+    L.map(function(m,k){ return '<div class="card" style="padding:12px;margin:8px 0"><div class="lbl"><b>Medida '+(k+1)+'</b>'+(m.medidaId?'<span class="bdg blue sm">en Medidas</span>':'')+(ed&&!m.medidaId?'<button class="x" data-g="ivpdel:'+k+'" aria-label="Quitar">×</button>':'')+'</div>'+
+      iArea('prescritas.lista.'+k+'.medida','Medida, tal como la prescribe','',2)+
+      '<div class="grid2"><div>'+iFec('prescritas.lista.'+k+'.plazo','Plazo')+'</div><div>'+selIv('prescritas.lista.'+k+'.estado','Estado',['Pendiente','En curso','Implementada'])+'</div></div></div>'; }).join('')+
+    (ed?'<button class="btn sec" data-g="ivpadd">'+ico('mas')+'Agregar medida prescrita</button>':'')+
+    iChk('prescritas.cambioPuesto','Incluye cambio de puesto o readecuación de funciones para cesar la exposición'));
+  // 8. Análisis
+  var listo = listoEP();
+  h += invSec('analisis', 8, 'Análisis: árbol de causas de la exposición', A&&A.hechos ? A.hechos.length+' hechos' : 'Pendiente',
+    (A&&A.hechos ? invAnalisisHtml(A) : '<p class="muted" style="margin-top:0">La IA actúa como perito: no discute el diagnóstico, investiga por qué hubo exposición sin control suficiente. Arma la síntesis, los hechos, el árbol, clasifica las causas, revisa la coherencia entre la exposición y la enfermedad, y propone medidas que completan las prescritas. Tú lo revisas y ajustas.</p>')+
+    (ed?'<button class="btn'+(A&&A.hechos?' sec':'')+'" data-g="invanaliza"'+(listo?'':' disabled')+'>'+ico('ia')+(A&&A.hechos?'Volver a analizar con la IA':'Analizar con el perito IA')+'</button>'+(listo?'':'<p class="muted" style="font-size:13px">Faltan: grupo o agente, las tareas o la fuente, y la declaración o la inspección del puesto.</p>'):''));
+  // 9. Informe
+  h += invInformeSec(X, A, ed, 9);
   var bar = '<button class="btn sec" style="flex:0 0 34%" data-g="invsalir">Salir</button><button class="btn" data-g="invguardar">'+(INV_SUCIA||!X.id?'Guardar avance':'Guardado ✓')+'</button>';
   return [h, bar];
 }
@@ -5851,22 +6505,22 @@ function invAnalisisHtml(A){
   var lst = function(path, et, filas){ var v = (invGet(path)||[]).join('\n'); return lab(et)+'<textarea data-ivl="'+path+'" rows="'+(filas||3)+'">'+esc(v)+'</textarea>'; };
   var h = '<p class="muted" style="margin-top:0;font-size:13px">Propuesto por el perito IA el '+fecha(A.fecha)+'. Revisa y ajusta: es tu informe.</p>';
   if ((A.faltantes||[]).length) h += '<div class="note aviso" style="margin-bottom:10px"><b>Conviene acreditar:</b><ul style="margin:4px 0 0 18px;padding:0">'+A.faltantes.map(function(f){ return '<li>'+esc(f)+'</li>'; }).join('')+'</ul></div>';
-  h += iArea('analisis.relato','Relato del accidente (solo hechos)','',5);
+  h += iArea('analisis.relato', esEP()?'Síntesis de los hechos (solo hechos)':'Relato del accidente (solo hechos)','',5);
   h += '<div class="sub2" style="margin-top:12px">Árbol de causas</div><div class="arbol-box">'+r.svg.replace(/width="[\d.]+" height="[\d.]+"/,'style="width:'+Math.max(100, Math.min(100, 100))+'%;min-width:'+Math.min(r.w, 560)+'px;height:auto"')+'</div>'+
-    '<p class="muted" style="font-size:12.5px">Las flechas van del hecho necesario al hecho que posibilitó. Rojo: último hecho (lesión). Rectángulo: permanente. Óvalo: variación.</p>';
+    '<p class="muted" style="font-size:12.5px">Las flechas van del hecho necesario al hecho que posibilitó. Rojo: último hecho ('+(esEP()?'enfermedad calificada':'lesión')+'). Rectángulo: permanente. Óvalo: variación.</p>';
   h += '<div class="sub2">Hechos</div>'+A.hechos.map(function(x,k){
     return '<div class="hecho"><div class="lbl"><span class="paso-n" style="background:'+(x.n===A.ultimo?'var(--int)':'var(--head)')+'">'+x.n+'</span><span style="flex:1"></span>'+
       '<div class="seg" style="width:210px"><button type="button" data-g="ivht:'+k+':variacion" class="'+(x.tipo!=='permanente'?'on':'')+'">Variación</button><button type="button" data-g="ivht:'+k+':permanente" class="'+(x.tipo==='permanente'?'on':'')+'">Permanente</button></div>'+
       '<button class="x" data-g="ivhdel:'+k+'" aria-label="Quitar hecho">×</button></div>'+
       '<textarea data-iv="analisis.hechos.'+k+'.texto" rows="2" data-rerender="1">'+esc(x.texto)+'</textarea>'+
       '<input type="text" data-ivant="'+k+'" value="'+esc((x.antecedentes||[]).join(', '))+'" placeholder="Hechos necesarios para este (números separados por coma)" style="margin-top:6px"></div>'; }).join('')+
-    '<div class="grid2" style="margin-top:8px"><div><button class="btn sec" data-g="ivhadd">'+ico('mas')+'Agregar hecho</button></div><div>'+lab('Último hecho (lesión)')+'<select id="ivUlt">'+A.hechos.map(function(x){ return '<option value="'+x.n+'"'+(x.n===A.ultimo?' selected':'')+'>'+x.n+'. '+esc(String(x.texto).slice(0,40))+'</option>'; }).join('')+'</select></div></div>';
-  h += iTxt('analisis.riesgo','Riesgo que provocó el accidente','');
+    '<div class="grid2" style="margin-top:8px"><div><button class="btn sec" data-g="ivhadd">'+ico('mas')+'Agregar hecho</button></div><div>'+lab(esEP()?'Último hecho (enfermedad)':'Último hecho (lesión)')+'<select id="ivUlt">'+A.hechos.map(function(x){ return '<option value="'+x.n+'"'+(x.n===A.ultimo?' selected':'')+'>'+x.n+'. '+esc(String(x.texto).slice(0,40))+'</option>'; }).join('')+'</select></div></div>';
+  h += iTxt('analisis.riesgo', esEP()?'Agente o factor de riesgo que originó la enfermedad':'Riesgo que provocó el accidente','');
   h += '<div class="sub2" style="margin-top:12px">Causas</div>'+lst('analisis.causasInmediatas.condiciones','Condiciones subestándar (una por línea)')+lst('analisis.causasInmediatas.acciones','Acciones subestándar (una por línea, sin culpar)')+
     lst('analisis.causasBasicas.trabajo','Factores del trabajo y de la organización')+lst('analisis.causasBasicas.personales','Factores personales (solo si están acreditados)',2);
   if ((A.clasificacion||[]).length) h += '<div class="sub2" style="margin-top:12px">Clasificación según la matriz de causas</div><div class="list">'+A.clasificacion.map(function(c){ return '<div class="li"><span class="tx"><b class="wrap">'+esc(c.causa)+'</b><span>'+esc(c.grupo)+' · '+esc(c.subgrupo)+(c.hechos&&c.hechos.length?' · hechos '+c.hechos.join(', '):'')+'</span></span></div>'; }).join('')+'</div>';
   var cs = A.consistencia||{};
-  h += '<div class="sub2" style="margin-top:12px">Consistencia entre mecanismo y lesiones</div>'+lab('Evaluación')+'<select data-iv="analisis.consistencia.evaluacion">'+['compatible','parcialmente compatible','no compatible','sin antecedentes suficientes'].map(function(o){ return '<option'+(cs.evaluacion===o?' selected':'')+'>'+o+'</option>'; }).join('')+'</select>'+
+  h += '<div class="sub2" style="margin-top:12px">'+(esEP()?'Coherencia entre la exposición y la enfermedad (apreciación técnica, no médica)':'Consistencia entre mecanismo y lesiones')+'</div>'+lab('Evaluación')+'<select data-iv="analisis.consistencia.evaluacion">'+['compatible','parcialmente compatible','no compatible','sin antecedentes suficientes'].map(function(o){ return '<option'+(cs.evaluacion===o?' selected':'')+'>'+o+'</option>'; }).join('')+'</select>'+
     lst('analisis.consistencia.fundamentos','Fundamentos (uno por línea)',3);
   h += '<div class="sub2" style="margin-top:12px">Medidas correctivas</div>'+(A.medidas||[]).map(function(m,k){
     return '<div class="hecho"><div class="lbl"><b>Medida '+(k+1)+'</b>'+(m.medidaId?'<span class="bdg ok sm">En seguimiento</span>':'<button class="x" data-g="ivmdel:'+k+'" aria-label="Quitar medida">×</button>')+'</div>'+
@@ -5902,7 +6556,7 @@ function invSubirPendientes(){
   }); }, Promise.resolve()).catch(function(e){ toast('Fotos pendientes de subir: '+e.message); });
 }
 function invTomarFoto(i){
-  var c = FOTO_CATS[i], doc = c[0]==='Documento o registro';
+  var c = fotoCats()[i], doc = c[0]==='Documento o registro';
   abrirSheet(cabecera(esc(c[0]))+(c[1]?'<p class="muted" style="margin-top:0">'+esc(c[1])+'</p>':'')+lab(doc?'Qué documento es':'Qué muestra la fotografía')+
     '<div class="pista">'+(doc?'Nombre y fecha del documento, y qué acredita.':'Qué se ve y desde dónde se tomó.')+'</div>'+
     '<input type="text" id="ivfDesc" placeholder="'+(doc?'Ej.: PTS de limpieza de pisos, versión 2, difundido en marzo':'Ej.: piso vinílico con producto aplicado, vista desde la puerta')+'">'+
@@ -5940,15 +6594,15 @@ document.addEventListener('change', function(e){
   if (el.id==='ivPers' && INV){
     var D = datos.personal, x = D && D.personas.filter(function(p){ return p.id===el.value; })[0]; if (!x) return;
     var a = INV.accidentado; a.trabajadorId = x.id; a.nombre = x.nombre; a.rut = x.rut; a.cargo = x.puesto; if (x.fechaContratacion) a.fechaContrato = x.fechaContratacion;
-    a.antiguedad = antiguedadDe(a.fechaContrato, INV.evento.fecha); INV_SUCIA = true; invLocal(); INV_CTX = null; invCargarCtx(); render(true);
+    a.antiguedad = antiguedadDe(a.fechaContrato, (INV.evento||{}).fecha); INV_SUCIA = true; invLocal(); INV_CTX = null; invCargarCtx(); render(true);
   }
-  if (el.id==='ivTarea' && INV){ INV.tareaId = el.value || ''; var t = (INV_CTX.tareas||[]).filter(function(z){ return z.id===el.value; })[0]; if (t) INV.evento.tarea = t.tarea; INV_SUCIA = true; invLocal(); render(true); }
+  if (el.id==='ivTarea' && INV){ INV.tareaId = el.value || ''; var t = (INV_CTX.tareas||[]).filter(function(z){ return z.id===el.value; })[0]; if (t){ INV.evento = INV.evento||{}; INV.evento.tarea = t.tarea; if (esEP()){ INV.exposicion = INV.exposicion||{}; if (!INV.exposicion.tareas) INV.exposicion.tareas = t.tarea; } } INV_SUCIA = true; invLocal(); render(true); }
   if (el.id==='ivUlt' && INV){ INV.analisis.ultimo = +el.value; INV_SUCIA = true; invLocal(); render(true); }
   if (el.dataset && el.dataset.iv!=null && INV){
     var v = el.type==='checkbox' ? el.checked : el.value;
     if (el.dataset.iv==='_cerrar' || el.dataset.iv==='_enviar'){ INV[el.dataset.iv] = v; return; }
     invSet(el.dataset.iv, v);
-    if (/^(accidentado\.(fechaNacimiento|fechaContrato)|evento\.fecha)$/.test(el.dataset.iv)){ INV.accidentado.edad = edadDe(INV.accidentado.fechaNacimiento, INV.evento.fecha); INV.accidentado.antiguedad = antiguedadDe(INV.accidentado.fechaContrato, INV.evento.fecha); render(true); }
+    if (/^(accidentado\.(fechaNacimiento|fechaContrato)|evento\.fecha)$/.test(el.dataset.iv)){ INV.accidentado.edad = edadDe(INV.accidentado.fechaNacimiento, (INV.evento||{}).fecha); INV.accidentado.antiguedad = antiguedadDe(INV.accidentado.fechaContrato, (INV.evento||{}).fecha); render(true); }
     if (el.dataset.rerender || el.tagName==='SELECT') render(true);
   }
   if (el.dataset && el.dataset.ivl!=null && INV){ invSet(el.dataset.ivl, lineas(el.value)); }
@@ -5961,6 +6615,7 @@ document.addEventListener('input', function(e){ var el = e.target; if (!INV || !
 document.addEventListener('toggle', function(e){ var d = e.target; if (d.dataset && d.dataset.invsec) INV_ABIERTA[d.dataset.invsec] = d.open; }, true);
 function invAccion(c, a){
   if (c==='invnueva') return invNueva();
+  if (c==='invtipo') return invNueva(a[1]);
   if (c==='invabrir') return invAbrir(a[1]);
   if (!INV) return;
   if (c==='invsalir'){ if (INV_SUCIA){ INV._sucia = true; invLocal(); } INV = null; INV_CTX = null; cargar('inv'); render(); return toast(INV_SUCIA?'Los cambios quedaron en este teléfono. Guarda el avance cuando puedas.':'Investigación cerrada.'); }
@@ -5971,6 +6626,8 @@ function invAccion(c, a){
   if (c==='invfadd'){ firmantesInv().push({rol:'Otro', nombre:'', cargo:''}); INV_SUCIA = true; invLocal(); return render(true); }
   if (c==='invfdel'){ firmantesInv().splice(+a[1],1); INV_SUCIA = true; invLocal(); return render(true); }
   if (c==='invfq'){ var fid = a.slice(1).join(':'); busy(true,'Quitando la fotografía…'); return run('quitarFotoInvestigacion', INV.id, fid).then(function(r){ busy(false); INV.fotos = r.fotos; render(true); }).catch(function(e){ busy(false); toast(e.message); }); }
+  if (c==='ivpadd'){ INV.prescritas = INV.prescritas||{lista:[]}; INV.prescritas.lista = (INV.prescritas.lista||[]).concat([{medida:'', plazo:'', estado:'Pendiente'}]); INV_SUCIA = true; invLocal(); INV_ABIERTA.presc = true; return render(true); }
+  if (c==='ivpdel'){ INV.prescritas.lista.splice(+a[1],1); INV_SUCIA = true; invLocal(); return render(true); }
   if (c==='invtadd'){ INV.declaraciones.testigos = (INV.declaraciones.testigos||[]).concat([{nombre:'', cargo:'', declaracion:''}]); INV_SUCIA = true; invLocal(); INV_ABIERTA.decl = true; return render(true); }
   if (c==='invtdel'){ INV.declaraciones.testigos.splice(+a[1],1); INV_SUCIA = true; invLocal(); return render(true); }
   if (c==='invorienta'){
@@ -6207,11 +6864,12 @@ function quitarSplash(){ var s = $('splash'); if (!s) return; var falta = 0; // 
   s.style.opacity = 0; setTimeout(function(){ if (s.parentNode) s.parentNode.removeChild(s); }, 400); }
 function init(){
   var t0 = Date.now();
-  $('btnMenu').innerHTML = ico('menu'); $('btnAtras').innerHTML = ico('atras'); $('btnInfo').innerHTML = ico('info'); $('btnAjustes').innerHTML = ico('ajustes'); $('btnAdmin').innerHTML = ico('escudo');
+  $('btnMenu').innerHTML = ico('menu'); $('btnBuscar').innerHTML = ico('buscar'); $('btnAtras').innerHTML = ico('atras'); $('btnInfo').innerHTML = ico('info'); $('btnAjustes').innerHTML = ico('ajustes'); $('btnAdmin').innerHTML = ico('escudo');
   var NAV = {inicio:'Resumen', evaluar:'Evaluar', matriz:'Matriz', medidas:'Medidas', personal:'Personal'};
   var ICK = {inicio:'resumen', evaluar:'evaluar', matriz:'matriz', medidas:'medidas', personal:'personal'};
   document.querySelectorAll('nav button').forEach(function(b){ b.innerHTML = '<img src="'+ICONOS_NAV[ICK[b.dataset.tab]]+'" alt="">'+'<span>'+NAV[b.dataset.tab]+'</span>';
     b.setAttribute('aria-label', NAV[b.dataset.tab]+': '+AYUDA_NAV[b.dataset.tab][1]); });
+  var PUB = leerPublico(); if (PUB) return iniciarPublico(PUB);
   init.enlace = leerEnlaceAcceso();
   if ('serviceWorker' in navigator && !EN_APPS_SCRIPT && (location.protocol==='https:' || location.hostname==='localhost')){
     try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){}
@@ -6238,6 +6896,7 @@ function init2(){
       if (!abrirUnico()) render(true);
       if (!(c.centros||[]).length && tab==='centros' && c.usuario && c.usuario.tipo==='cuenta') setTimeout(function(){ if (!$('sheet').classList.contains('on')) abrirCentro(null); }, 900);
       if (cur && cur.job) setTimeout(reanudarAnalisis, 400);
+      colaContar().then(function(n){ if (n) procesarCola(); });
       if (navigator.onLine && listaBorradores().some(function(b){return b.enCola;})) toast('Hay evaluaciones en cola.', 7000, 'Analizar ahora', analizarCola);
     }).catch(function(e){
       if (!SRV.catalogo.length) SRV.catalogo = Demo.getConfig().catalogo;
@@ -6379,6 +7038,14 @@ var Demo = (function(){
     revisarDocumentos: function(c, ids, mods){ return {empresa:[], personas:(ids||[]).map(function(i){ return {id:i, nombre:'', puesto:'', bloqueos:[], avisos:[]}; }), listas:(ids||[]).length}; },
     listarDocumentos: function(){ return []; },
     listarInvestigaciones: function(){ return []; },
+    buscarGlobal: function(q){ return []; },
+    indicadores: function(c, o){ var M = []; for (var i=0;i<12;i++) M.push({mes:i+1, ctp:0, stp:0, dias:0, trayecto:0, fatales:0, ep:0}); var n = new Date().getMonth()+1; return {anio:(o||{}).anio||new Date().getFullYear(), dotacion:(o||{}).dotacion||10, horasSemana:42, meses:n, hh:Math.round(10*42*52/12*n), mensual:M, totales:{ctp:0,stp:0,dias:0,trayecto:0,fatales:0,ep:0}, tasas:{accidentabilidad:0,siniestralidad:0,frecuencia:0,gravedad:0}}; },
+    emitirReporteIndicadores: function(){ throw new Error('DEMO:Emitir el reporte de indicadores'); },
+    listarHistorial: function(){ return DB.hist.slice().reverse().map(function(h){ return {fecha:h.fecha, usuario:h.usuario, accion:h.accion, detalle:h.detalle||'', url:''}; }); },
+    enlaceComite: function(){ return {token:'', vistos:[]}; },
+    listarActas: function(){ return []; },
+    guardarActa: function(c, d){ return d; },
+    emitirActa: function(){ throw new Error('DEMO:Emitir actas del Comité Paritario'); },
     listarMapas: function(){ return (DB.mapas||[]).map(function(m){ return {id:m.id, nombre:m.nombre, version:0, estado:'borrador', exhibicion:m.exhibicion||'', simbolos:(m.simbolos||[]).length}; }); },
     riesgosParaMapa: function(c){ var por = {}; DB.tareas.filter(centro(c)).forEach(function(t){ (t.d.riesgos||[]).forEach(function(r){ if (r.fam==='PSI') return; var k = r.riesgo.toLowerCase(), v = r.p*r.c, x = por[k] = por[k] || {k:'r'+Object.keys(por).length, riesgo:r.riesgo, fam:r.fam||'SEG', vep:0, lugares:[], procesos:[], puestos:[], medida:''};
       if (v>x.vep) x.vep = v; var l = t.d.lugar||t.proceso; if (l && x.lugares.indexOf(l)<0) x.lugares.push(l); if (x.puestos.indexOf(t.puesto)<0) x.puestos.push(t.puesto); }); });
