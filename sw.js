@@ -1,34 +1,37 @@
-/* Service worker de Gestión PrevFront: guarda la app para abrirla rápido y sin conexión.
-   Las llamadas al servidor (IA, Excel) nunca se guardan en caché. */
-var CACHE = 'iper-rapida-v36-2';
-var ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'marca-inicio.webp'];
+// Rugby Gym Pro: guarda la app para que funcione sin internet
+const CACHE = 'rugby-gym-pro-202612151553';
+const FILES = ['./', './index.html', './servidor-config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
-self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-self.addEventListener('fetch', function (e) {
-  var req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return; // API y externos: directo a la red
-  // Red primero (para recibir actualizaciones); si no hay conexión, usa la copia guardada
-  e.respondWith(fetch(req).then(function (res) {
-    var copia = res.clone();
-    caches.open(CACHE).then(function (c) { c.put(req, copia); });
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;   // noticias, servidor y fuentes externas: directo a internet
+  const url = new URL(req.url);
+  // Animaciones: primero la copia guardada (no cambian y así gastan menos datos)
+  if (url.pathname.includes('/animaciones/')) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
+  // Resto: primero la red, pidiendo siempre la versión más nueva. Si la señal es mala y no responde
+  // en 2,5 segundos, abre al tiro con la copia guardada y la descarga sigue por detrás para la próxima vez.
+  const net = fetch(req, { cache: 'no-cache' }).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
-  }).catch(function () {
-    return caches.match(req).then(function (r) { return r || caches.match('index.html'); });
-  }));
-});
-
-// Al tocar un aviso ("Análisis listo", "Documentos listos"…), abre la app o la trae al frente
-self.addEventListener('notificationclick', function (e) {
-  e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) {
-    for (var i = 0; i < l.length; i++) { if ('focus' in l[i]) return l[i].focus(); }
-    return self.clients.openWindow ? self.clients.openWindow('./') : null;
+  });
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith(new Promise(resolve => {
+    let done = false;
+    const fallback = () => caches.match(req).then(r => r || caches.match('./index.html'));
+    const timer = setTimeout(() => fallback().then(r => { if (r && !done) { done = true; resolve(r); } }), 2500);
+    net.then(res => { if (!done) { done = true; clearTimeout(timer); resolve(res); } })
+      .catch(() => fallback().then(r => { if (!done) { done = true; clearTimeout(timer); resolve(r || Response.error()); } }));
   }));
 });
