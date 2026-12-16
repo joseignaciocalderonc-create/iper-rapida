@@ -646,7 +646,7 @@
 <input type="file" id="archInv" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*,application/pdf" class="hidden">
 
 <div class="overlay" id="busy" role="status" aria-live="polite"><div class="box"><div class="spin"></div><b id="busyTxt">Analizando…</b><div class="muted" id="busySub" style="margin-top:6px"></div>
-  <div class="prog hidden" id="busyProg"><div class="pt"><i id="busyBar"></i></div><span id="busyPct">0%</span></div></div></div>
+  <div class="prog hidden" id="busyProg"><div class="pt"><i id="busyBar"></i></div><span id="busyPct">0%</span></div><div class="muted hidden" id="busyT" style="margin-top:10px;font-size:13px"></div><button class="btn ghost hidden" id="busyStop" type="button" style="margin-top:10px;width:100%">Dejar de esperar</button></div></div>
 <div class="sheet" id="sheet" onclick="if(event.target===this && !this.dataset.fijo)cerrarSheetFondo()"><div class="pane" id="sheetPane" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1922,7 +1922,7 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '36.1';
+var VERSION_APP = '39.1';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -1945,6 +1945,8 @@ var ICO = {
   inspeccion:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 14l2 2 4-4"/>',
   ojo:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
   personas:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/>',
+  maletin:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  precio:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   docs:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
   emitir:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-6M9 15l3 3 3-3"/>',
   edificio:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/>',
@@ -2063,7 +2065,7 @@ var cfg = Object.assign({empresa:'', centro:'', respEjec:'', respSeg:'', aprobad
 var SRV = {catalogo:[], listas:{}, avisosActivos:false, version:0, usuario:null, logo:'', centros:[]};
 var CATMAP = {};
 var tab = 'centros', paso = 1, tabPrev = 'centros', filtroCentros = '', verCumplOk = false;
-var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa','indic','hist','comite','importar','biblio','formatos','equipo','cal'];
+var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa','indic','hist','comite','importar','biblio','formatos','equipo','cal','prot','serv'];
 var borradores = cargarBorradores();
 var cur = null;
 var datos = {tareas:null, medidas:null, panel:null, usuarios:null, cumpl:null, personal:null, programa:null, insp:null};
@@ -2095,6 +2097,7 @@ function elegirCentro(nombre){
   datos = {tareas:null, medidas:null, panel:null, usuarios:datos.usuarios, cumpl:null, personal:null, programa:null, insp:null}; filtroMatriz = ''; INSP = null; INSP_FOTOS = {}; subMed = 'medidas'; INV = null; INV_CTX = null; selMatriz = null; BIBLIO = null; verCumplOk = false;
   if (cur && !enEsteCentro(cur)) cur = null;
   cerrarSheet(); irA('inicio');
+  if (PEND_MOD){ var pm = PEND_MOD; PEND_MOD = null; setTimeout(function(){ irOpcion(pm); }, 120); }
 }
 function abrirSelectorCentro(){ cerrarSheet(); if (cur) guardarBorrador(); cur = null; irA('centros'); }
 
@@ -2123,10 +2126,30 @@ function fSel(id, etiqueta, valor, opciones, help){ return lab(etiqueta, help)+'
 function fSec(titulo, cuerpo, completos, total, abierto, clave){
   return '<details class="sec" data-sec="'+clave+'"'+(abierto?' open':'')+'><summary>'+titulo+'<span class="muted">'+completos+' de '+total+'</span></summary><div class="cu">'+cuerpo+'</div></details>';
 }
+/** Datos de la empresa (no de la instalación) para registrar otra instalación de la misma empresa. */
+function baseEmpresa(c, conTipo){ var f = c.ficha||{};
+  return {razonSocial:c.razonSocial, rutEmpresa:c.rutEmpresa||'', nombre:'', direccion:'', ceal:'Sin evaluar', respEjecNombre:c.respEjecNombre||'', respEjecCargo:c.respEjecCargo||'', respSegNombre:c.respSegNombre||'', respSegCargo:c.respSegCargo||'',
+    ficha:{sigla:f.sigla, giro:f.giro, codigoActividad:f.codigoActividad, representanteLegal:f.representanteLegal, rutRepresentante:f.rutRepresentante, organismo:f.organismo, reglamento:f.reglamento, tipoEmpresa:conTipo?f.tipoEmpresa:f.tipoEmpresa}}; }
+/** Datos importantes que faltan en la ficha: se puede trabajar igual y completarlos después. */
+function pendientesFicha(ci){
+  if (!ci) return []; var f = ci.ficha||{}, out = [], ct = f.tipoEmpresa && f.tipoEmpresa!=='Empresa principal';
+  var chk = function(v, t, sec){ if (!String(v||'').trim()) out.push({t:t, sec:sec}); };
+  chk(ci.rutEmpresa, 'RUT de la empresa', 'empresa'); chk(f.representanteLegal, 'Representante legal', 'empresa'); chk(f.rutRepresentante, 'RUT del representante legal', 'empresa');
+  chk(f.organismo, 'Organismo administrador', 'empresa'); chk(f.giro, 'Actividad económica', 'empresa'); chk(f.reglamento, 'Tipo de reglamento interno', 'empresa'); chk(f.tipoEmpresa, 'Tipo de empresa (principal o contratista)', 'empresa');
+  if (ct){ chk(f.mandante, 'Empresa principal (mandante)', 'empresa'); chk(f.rutMandante, 'RUT de la empresa principal', 'empresa'); chk(f.faenaMandante, 'Faena, obra o servicio', 'empresa'); }
+  chk(ci.direccion, 'Dirección de la instalación', 'centro'); chk(f.comuna, 'Comuna', 'centro'); chk(f.jornadaTipo, 'Horario de trabajo', 'centro');
+  return out;
+}
+function pendientesHtml(ci, compacto){
+  var P = pendientesFicha(ci); if (!P.length) return '';
+  return '<details class="card" style="padding:12px 14px;margin:0 0 12px"'+(compacto?'':' open')+'><summary style="cursor:pointer"><b>Datos por completar ('+P.length+')</b> <span class="muted" style="font-size:13px">Puedes avanzar igual: los documentos dejan el espacio en blanco para completarlo a mano o después.</span></summary>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+P.map(function(p){ return '<button class="chip" style="padding:5px 10px;font-size:13px" data-fpend="'+p.sec+'">'+esc(p.t)+'</button>'; }).join('')+'</div></details>';
+}
+document.addEventListener('click', function(e){ var b = e.target.closest('[data-fpend]'); if (!b) return; e.preventDefault(); abrirCentro(cfg.centro, b.dataset.fpend); }, true);
 /** Ficha del centro de trabajo: datos de la empresa, del centro, de las personas y de la organización preventiva. */
-function abrirCentro(nombre, seccion){
+function abrirCentro(nombre, seccion, base){
   if (enDemo() && !nombre && (SRV.centros||[]).length >= LIMITES_DEMO.instalaciones) return versionCompleta('Registrar más de una instalación');
-  var c = nombre ? centroInfo(nombre) : null, x = c || {razonSocial:'', rutEmpresa:'', nombre:'', direccion:'', ceal:'Sin evaluar', ficha:{}};
+  var c = nombre ? centroInfo(nombre) : null, x = c || base || {razonSocial:'', rutEmpresa:'', nombre:'', direccion:'', ceal:'Sin evaluar', ficha:{}};
   var f = x.ficha || {}, rsList = Array.from(new Set((SRV.centros||[]).map(function(k){return k.razonSocial;})));
   var n = function(arr){ return arr.filter(function(v){ return String(v||'').trim(); }).length; };
   var logoNuevo; // undefined: sin cambios · null: quitar · {mime,data}: nuevo
@@ -2138,7 +2161,12 @@ function abrirCentro(nombre, seccion){
     opcionesRadio('fTipoEmp', [['Empresa principal','Empresa principal (mandante)','Es dueña de la obra o del servicio que se realiza en la instalación.'],
       ['Contratista','Contratista','Presta servicios en la instalación de una empresa principal (Ley 20.123).'],
       ['Subcontratista','Subcontratista','Presta servicios a una contratista, en la instalación de una empresa principal.']], f.tipoEmpresa)+
-    '<div id="fMandanteBox"'+(esContr?'':' class="hidden"')+'>'+fCampo('fMandante', 'Empresa principal (mandante)', f.mandante, 'Razón social de la empresa principal para la que se prestan los servicios.')+
+    '<div id="fMandanteBox"'+(esContr?'':' class="hidden"')+'><div class="pista" style="margin-top:10px">Todos estos datos son opcionales: si aún no los tienes, déjalos vacíos y complétalos después. La app te recordará qué falta.</div>'+
+      fCampo('fMandante', 'Empresa principal (mandante)', f.mandante, 'Razón social de la empresa principal para la que se prestan los servicios.', ' placeholder="Si aún no lo sabes, déjalo vacío"')+
+      fCampo('fRutMand', 'RUT de la empresa principal', f.rutMandante, '', ' inputmode="text"')+
+      fCampo('fFaena', 'Faena, obra o servicio', f.faenaMandante, 'Qué servicio presta la contratista y dónde. Ej.: mantención eléctrica en planta de la empresa principal.')+
+      '<div class="row"><div>'+fCampo('fContrato', 'N° de contrato u orden de compra', f.contratoMandante, '')+'</div><div>'+fCampo('fContacto', 'Administrador/a de contrato', f.contactoMandante, 'Persona de la empresa principal que administra el contrato.')+'</div></div>'+
+      fCampo('fCorreoMand', 'Correo del administrador/a de contrato', f.correoMandante, '', ' inputmode="email"')+
       '<p class="muted" style="margin:6px 0 0">En la sección Instalación, registra la instalación de la empresa principal donde se prestan los servicios. La IA considera los riesgos por trabajar junto a otras empresas.</p></div></div>';
   h += fSec('Empresa',
     lab('Razón social', 'Nombre legal de la entidad empleadora, tal como figura en el SII. Todas sus instalaciones quedan agrupadas bajo este nombre.')+
@@ -2202,6 +2230,7 @@ function abrirCentro(nombre, seccion){
     '<div class="row"><label class="btn sec" style="margin:0">'+(x.tieneLogo?'Cambiar logo':'Subir logo')+'<input type="file" id="cLogo" accept="image/*" class="hidden"></label>'+
     (x.tieneLogo?'<button class="btn ghost peligro" id="cLogoQuitar">Quitar</button>':'')+'</div>',
     x.tieneLogo?1:0, 1, abierta==='logo', 'logo');
+  if (c && esContr) h += '<div class="note" style="margin-top:12px">¿Esta contratista también presta servicios a otra empresa principal? Regístrala como otra instalación: se copian los datos de la contratista y solo completas los de la nueva empresa principal.<button class="btn sec" style="margin-top:8px" id="cOtraMand" type="button">'+ico('mas')+'Registrar otra empresa principal</button></div>';
   if (c && c.carpeta) h += '<p style="margin:14px 0 4px"><a href="'+esc(c.carpeta)+'" target="_blank" rel="noopener">Abrir la carpeta de la instalación en Drive</a></p>';
   if (c && puede('admin')) h += '<button class="btn ghost peligro" style="width:100%;margin-bottom:6px" id="cDel" type="button">'+ico('borrar')+'Eliminar esta instalación</button>';
   h += '<p class="muted">'+(c?'Puedes cambiar el nombre: sus tareas y medidas se mantienen.':'Se creará la carpeta Razón social / Instalación en Drive, con subcarpetas para matrices, evidencias y firmas.')+'</p>'+
@@ -2224,14 +2253,24 @@ function abrirCentro(nombre, seccion){
   document.querySelectorAll('input[name="fTipoEmp"]').forEach(function(r){ r.onchange = function(){ var ct = valorRadio('fTipoEmp') && valorRadio('fTipoEmp')!=='Empresa principal';
     $('fMandanteBox').classList.toggle('hidden', !ct); $('fInstNota').classList.toggle('hidden', !ct); }; });
   if ($('cDel')) $('cDel').onclick = function(){ confirmarEliminarCentro(c); };
+  if ($('cOtraMand')) $('cOtraMand').onclick = function(){ cerrarSheet(); setTimeout(function(){ abrirCentro(null, 'empresa', baseEmpresa(c, true)); toast('Datos de la contratista copiados. Completa la nueva empresa principal y el nombre de la instalación.', 6000); }, 250); };
+  if (!c) $('cRs').addEventListener('change', function(){ var o = (SRV.centros||[]).filter(function(k){ return k.razonSocial.trim().toLowerCase()===$('cRs').value.trim().toLowerCase(); })[0];
+    var box = $('cCopia'); if (box) box.remove(); if (!o || $('cRut').value.trim()) return;
+    $('cRs').insertAdjacentHTML('afterend', '<div class="note" id="cCopia" style="margin-top:8px">Esta empresa ya está registrada en «'+esc(o.nombre)+'». <button class="btn sec" style="margin-top:8px" id="cCopiaOk" type="button">Usar sus datos (RUT, representante, organismo…)</button></div>');
+    $('cCopiaOk').onclick = function(){ var b = baseEmpresa(o, false), fb = b.ficha;
+      $('cRut').value = b.rutEmpresa||''; $('fSigla').value = fb.sigla||''; $('fGiro').value = fb.giro||''; $('fCodAct').value = fb.codigoActividad||''; $('fRep').value = fb.representanteLegal||''; $('fRutRep').value = fb.rutRepresentante||'';
+      if (fb.organismo) $('fOrg').value = fb.organismo; ['fRegl','fTipoEmp'].forEach(function(nm){ var val = nm==='fRegl' ? fb.reglamento : fb.tipoEmpresa; var r = document.querySelector('input[name="'+nm+'"][value="'+(val||'').replace(/"/g,'')+'"]'); if (r){ r.checked = true; r.dispatchEvent(new Event('change')); } });
+      $('cCopia').remove(); toast('Datos de la empresa copiados.'); };
+  });
   if ($('cLogoQuitar')) $('cLogoQuitar').onclick = function(){ logoNuevo = null; $('cLogoPrev').innerHTML = '<span class="muted">El logo se quitará al guardar.</span>'; };
   $('cOk').onclick = function(){
-    var v = function(id){ return $(id).value.trim(); };
+    var v = function(id){ return $(id).value.trim(); }, esCt = function(){ return !!(valorRadio('fTipoEmp') && valorRadio('fTipoEmp')!=='Empresa principal'); };
     var d = {id:c?c.id:null, razonSocial:v('cRs'), rutEmpresa:v('cRut'), nombre:v('cNom'), direccion:v('cDir'), ceal:$('cCeal').value,
       respEjecNombre:v('cEjN'), respEjecCargo:v('cEjC'), respSegNombre:v('cSgN'), respSegCargo:v('cSgC'),
       ficha:{sigla:v('fSigla').toUpperCase(), giro:v('fGiro'), codigoActividad:v('fCodAct'), representanteLegal:v('fRep'), rutRepresentante:v('fRutRep'), organismo:$('fOrg').value,
         comuna:v('fComuna'), region:$('fRegion').value, jornada:v('fJornada'), jornadaTipo:valorRadio('fJorTipo'), turnos:valorRadio('fTurnos'), reglamento:valorRadio('fRegl'), fechaVisita:$('fVisita').value,
         tipoEmpresa:valorRadio('fTipoEmp'), mandante:(valorRadio('fTipoEmp') && valorRadio('fTipoEmp')!=='Empresa principal') ? v('fMandante') : '',
+        rutMandante:esCt() ? v('fRutMand') : '', faenaMandante:esCt() ? v('fFaena') : '', contratoMandante:esCt() ? v('fContrato') : '', contactoMandante:esCt() ? v('fContacto') : '', correoMandante:esCt() ? v('fCorreoMand') : '',
         frasePie:v('fFrase'), nTotal:v('fT'), nHombres:v('fH'), nMujeres:v('fM'), nOtros:v('fO'),
         asesorNombre:'', asesorRegistro:''}};
     if (logoNuevo!==undefined) d.logo = logoNuevo;
@@ -2241,6 +2280,7 @@ function abrirCentro(nombre, seccion){
     if (!d.nombre){ abrirSec('centro'); return toast('Escribe el nombre de la instalación.'); }
     if (d.rutEmpresa && !rutValido(d.rutEmpresa)){ abrirSec('empresa'); return toast('El RUT de la empresa no es válido.'); }
     if (d.ficha.rutRepresentante && !rutValido(d.ficha.rutRepresentante)){ abrirSec('empresa'); return toast('El RUT del representante legal no es válido.'); }
+    if (d.ficha.rutMandante && !rutValido(d.ficha.rutMandante)) return toast('El RUT de la empresa principal no es válido. Si no lo tienes, déjalo vacío.');
     busy(true, c?'Guardando ficha…':'Registrando instalación…');
     run('guardarCentro', d).then(function(r){
       busy(false); SRV.centros = r.centros; aplicarConfig({});
@@ -2431,7 +2471,26 @@ function conDeshacer(msg, deshacer, confirmar){
   var t = setTimeout(function(){ if (!hecho){ hecho = true; if (confirmar) confirmar(); } }, 5500);
   toast(msg, 5500, 'Deshacer', function(){ if (hecho) return; hecho = true; clearTimeout(t); deshacer(); });
 }
-function busy(on,t,s){ busyOn = !!on; mantenerPantalla(busyOn); $('busy').classList.toggle('on',busyOn); if(t)$('busyTxt').textContent=t; $('busySub').textContent=s||''; if(!busyOn) progFin(); }
+function busy(on,t,s){ var antes = busyOn; busyOn = !!on; mantenerPantalla(busyOn); $('busy').classList.toggle('on',busyOn); if(t)$('busyTxt').textContent=t; $('busySub').textContent=s||''; if(!busyOn) progFin(); relojBusy(busyOn, antes); }
+/* Reloj de espera: muestra cuánto lleva y, si tarda mucho, permite dejar de esperar. */
+var BUSY_T = {t0:0, iv:null};
+function relojBusy(on, yaEstaba){
+  var tx = $('busyT'), bt = $('busyStop'); if (!tx) return;
+  if (!on){ clearInterval(BUSY_T.iv); BUSY_T.iv = null; tx.classList.add('hidden'); bt.classList.add('hidden'); return; }
+  if (yaEstaba && BUSY_T.iv) return;
+  BUSY_T.t0 = Date.now(); clearInterval(BUSY_T.iv);
+  BUSY_T.iv = setInterval(function(){
+    var sg = Math.round((Date.now()-BUSY_T.t0)/1000); if (sg < 15) return;
+    var mm = Math.floor(sg/60)+':'+('0'+sg%60).slice(-2);
+    tx.textContent = 'Lleva '+mm+'. '+(sg < 90 ? 'Leer un archivo con la IA gratuita puede tardar hasta 2 minutos. No cierres la app.' : 'Está tardando más de lo normal: la IA de Google puede estar saturada.');
+    tx.classList.remove('hidden'); bt.classList.toggle('hidden', sg < 90);
+  }, 1000);
+}
+function dejarDeEsperar(){
+  Object.keys(enCurso).forEach(function(k){ var j = enCurso[k]; j.hecho = true; delete enCurso[k]; if (j.rej) j.rej(new Error('Dejaste de esperar. No se guardó nada de este paso. Intenta de nuevo en unos minutos; si el archivo es largo, sube solo las páginas que necesitas.')); });
+  busy(false);
+}
+document.addEventListener('click', function(e){ if (e.target && e.target.id==='busyStop') dejarDeEsperar(); });
 function fecha(s){ if(!s) return ''; var d=new Date(s); return isNaN(d)?'':('0'+d.getDate()).slice(-2)+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+d.getFullYear(); }
 function fechaHora(s){ var d=new Date(s); return isNaN(d)?'':fecha(s)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
 function hace(ms){ var m = Math.round((Date.now()-ms)/60000); return m<1?'recién':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'; }
@@ -2498,7 +2557,7 @@ function render(keepScroll){
   document.body.classList.toggle('con-nav', enCentro);
   document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===tab); });
   $('btnAjustes').classList.toggle('on', tab==='ajustes');
-  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='importar'?renderImportar():tab==='biblio'?renderBiblio():tab==='formatos'?renderFormatos():tab==='equipo'?renderEquipo():tab==='cal'?renderCal():tab==='admin'?renderAdmin():[renderAjustes(),''];
+  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='importar'?renderImportar():tab==='biblio'?renderBiblio():tab==='formatos'?renderFormatos():tab==='equipo'?renderEquipo():tab==='cal'?renderCal():tab==='prot'?renderProt():tab==='serv'?renderServ():tab==='tarifa'?renderTarifa():tab==='admin'?renderAdmin():[renderAjustes(),''];
   $('app').innerHTML = (enDemo() && tab!=='acceso' ? bannerDemo() : '') + r[0];
   $('barIn').innerHTML = r[1]; $('bar').classList.toggle('hidden', !r[1]);
   pintarCabecera(); pintarMenu();
@@ -2520,6 +2579,7 @@ function pintarCabecera(){
   $('btnAtras').setAttribute('aria-label', tab==='ajustes' ? 'Volver' : 'Volver a Mis instalaciones');
   if (tab==='ajustes'){ $('logoH').innerHTML = ''; $('hTit').textContent = 'Ajustes'; $('hSub').textContent = ''; }
   else if (tab==='admin'){ $('logoH').innerHTML = ''; $('hTit').textContent = 'Administración'; $('hSub').textContent = 'Cuentas de la app'; }
+  else if (tab==='tarifa'){ $('logoH').innerHTML = ''; $('hTit').textContent = 'Tarifario'; $('hSub').textContent = 'Precios y cotizaciones'; }
   else if (enC){ $('logoH').innerHTML = ''; $('hTit').textContent = nomC(cfg.centro); $('hSub').textContent = ci ? 'Empresa: '+ci.razonSocial : ''; }
   else {
     $('logoH').innerHTML = SRV.logo ? '<img src="'+SRV.logo+'" alt="">' : '<img class="marcaimg" src="'+MARCA_APP+'" alt="">';
@@ -2537,13 +2597,14 @@ function irA(t){
   if (t==='admin'){ datos.admin = null; run('adminCuentas').then(function(r){ datos.admin = r; if (tab==='admin') render(true); }).catch(function(e){ toast(e.message); }); }
   if (t==='evaluar' && !cur){ var l = listaBorradores().filter(enEsteCentro); if (l.length) { abrirBorrador(l[0].bid); return; } nuevaEvaluacion(); return; }
   tab=t;
-  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='indic') cargarIndic(); if (t==='biblio') cargarBiblio(); if (t==='formatos' && !FMT) cargarFormatos(); if (t==='equipo') cargarEquipo(); if (t==='cal') cargarCal(); if (t==='importar' && IMP && IMP.paso===3) IMP = null; if (t==='comite' && !ACTA) cargarComite(); if (t==='hist' && cfg.centro && online()){ datos.hist = null; run('listarHistorial', cfg.centro).then(function(r){ datos.hist = r; if (tab==='hist') render(true); }).catch(function(e){ datos.hist = []; toast(e.message); }); } if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
+  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='indic') cargarIndic(); if (t==='biblio') cargarBiblio(); if (t==='formatos' && !FMT) cargarFormatos(); if (t==='equipo') cargarEquipo(); if (t==='cal') cargarCal(); if (t==='prot'){ datos.prot = null; cargarProt(); } if (t==='serv'){ datos.serv = null; cargarServ(); } if (t==='tarifa' && !TAR.t) cargarTarifa(); if (t==='importar' && IMP && IMP.paso===3) IMP = null; if (t==='comite' && !ACTA) cargarComite(); if (t==='hist' && cfg.centro && online()){ datos.hist = null; run('listarHistorial', cfg.centro).then(function(r){ datos.hist = r; if (tab==='hist') render(true); }).catch(function(e){ datos.hist = []; toast(e.message); }); } if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
   if (t==='ajustes' && puede('admin') && modo()!=='gas' && !(SRV.usuario && SRV.usuario.tipo==='cuenta')) cargarUsuarios();
   render();
 }
 function atras(){
   if (tab==='admin'){ irA(tabPrev && tabPrev!=='admin' && tabPrev!=='ajustes' ? tabPrev : 'centros'); return; }
   if (tab==='ajustes'){ irA(tabPrev && tabPrev!=='ajustes' ? tabPrev : 'centros'); return; }
+  if (tab==='tarifa' && TAR.cot){ TAR.cot = null; TAR.sub = 'lista'; render(); return; }
   if (cur) guardarBorrador();
   cur = null; selMatriz = null; tab = 'centros'; render();
   refrescarConfig();
@@ -2568,6 +2629,7 @@ function puedeCrearCentro(){ var u = SRV.usuario; if (u && u.tipo==='cuenta') re
 function renderCentros(){
   var L = SRV.centros||[], nom = nombreCorto(), h = '';
   h += '<h2>Mis instalaciones</h2><p class="sub">'+(nom?'Hola, '+esc(nom)+'. ':'')+'Cada instalación tiene su propia ficha, matriz de riesgos y medidas.</p>';
+  if (SRV.usuario) h += '<div class="list" style="margin-bottom:16px"><button class="li" data-x="tarir"><span class="fi">'+ico('precio')+'</span><span class="tx"><b>Tarifario y cotizaciones</b><span>Tus servicios y precios, la lista de precios en PDF y tus cotizaciones. No depende de ninguna instalación.</span></span><span class="chev">'+ico('chev')+'</span></button></div>';
   var cola = listaBorradores().filter(function(b){return b.enCola;});
   if (cola.length) h += '<div class="note aviso" style="margin-bottom:14px"><b>'+cola.length+'</b> evaluación(es) esperan conexión para analizarse.'+
     (navigator.onLine?'<div style="height:8px"></div><button class="btn sec" id="btnCola">Analizar ahora</button>':'')+'</div>';
@@ -2594,6 +2656,7 @@ function renderCentros(){
         (enCurso?'<span class="st st-Revisada">'+enCurso+' en curso</span>':'')+'<span class="chev">'+ico('chev')+'</span></button>';
     }).join('')+'</div>';
   }).join('') || '<div class="empty">Ninguna instalación coincide con la búsqueda.</div>';
+  h += '<p class="muted" style="text-align:center;font-size:12px;margin-top:18px">Versión de la app: '+VERSION_APP+'</p>';
   return [h, puedeCrearCentro() ? '<button class="btn sec" id="btnNuevoCentro">'+ico('mas')+'Registrar instalación</button>' : ''];
 }
 
@@ -3158,6 +3221,7 @@ function reevaluar(id, soloEditar){
   var tile = function(v,t,cls,mod){ return '<div class="tile'+(cls&&v?' '+cls:'')+'" data-mod="'+mod+'"><b>'+v+'</b><span>'+t+'</span></div>'; };
   h += '<div class="resumen-kpi">'+tile(venc,'medidas vencidas','alerta','medidas')+tile(sem,'vencen en 7 días','','medidas')+
     '<div class="tile" data-mod="resumen"><b>'+(K&&!K.error?K.pct+'%':'—')+'</b><span>avance legal</span></div></div>';
+  h += pendientesHtml(ci, false);
   h += queHagoHoyHtml(K, M);
   if (bs.length){
     h += '<div class="sec-t">Evaluaciones en curso</div><div class="list">'+bs.map(function(b){
@@ -3323,7 +3387,7 @@ var EMI = {mods:['irl'], sel:[], puesto:'', q:'', rev:null};
 function renderEmitir(){
   if (!cfg.centro) return [sinCentro(),''];
   if (!online()) return [sinConexionMsg(),''];
-  var D = datos.personal, h = '<div class="cab"><div><h2>Emitir documentos</h2><div class="muted">Datos de la matriz y de la nómina → PDF para firmar y Word para editar.</div></div></div>';
+  var D = datos.personal, h = '<div class="cab"><div><h2>Emitir documentos</h2><div class="muted">Datos de la matriz y de la nómina → PDF para firmar y Word para editar.</div></div></div>'+pendientesHtml(centroInfo(cfg.centro), true);
   if (!D) return [h+cargando(),''];
   if (!D.personas.length) return [h+'<div class="empty">Primero registra a las personas trabajadoras en la nómina.<br><br><button class="btn" data-mod="personal" style="width:auto;display:inline-flex">'+ico('personas')+'Ir a la nómina</button></div>',''];
   var ids = D.personas.map(function(x){ return x.id; }); EMI.sel = EMI.sel.filter(function(i){ return ids.indexOf(i)>=0; });
@@ -3798,6 +3862,7 @@ function renderAjustes(){
       fila('btnPerfil', esc(u.nombre||''), esc(nc(u.cargo||'Experto/a en Prevención de Riesgos', u.rut?'RUT '+u.rut:'', ', ')))+
       fila('btnCorreos', 'Correos de destino', esc(u.correo||'')+((u.correosDestino||[]).length?' y '+u.correosDestino.length+' más':''))+
       fila('btnClaveIA', 'Tu clave gratuita de IA', u.tieneClaveGemini?'Configurada: tus análisis usan tu propio cupo':'Opcional: análisis más rápidos y sin esperas')+
+      fila('btnTarifa', 'Tarifario y cotizaciones', 'Tus servicios, precios y cotizaciones en PDF')+
       fila('btnCambiarClave', 'Cambiar contraseña', '')+
       '<button class="li" id="btnSalir2"><span class="tx"><b style="color:var(--int)">Cerrar sesión</b></span></button></div>'+
       '<button class="btn ghost peligro" style="width:100%;margin-bottom:6px" id="btnBorrarCuenta">Eliminar mi cuenta</button>';
@@ -5604,7 +5669,7 @@ function manejarMapa(c, a){
 }
 
 /* ======================= v34: confianza, terreno y gestión ======================= */
-var V34 = '36';
+var V34 = '39';
 /* ---------- Cola de envíos sin señal ---------- */
 var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
 function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
@@ -5671,18 +5736,100 @@ function abrirCambioRapido(){
     '<button class="btn sec" style="margin-top:10px" data-x="todas">'+ico('carpeta')+'Ver todas mis instalaciones</button><button class="btn ghost" style="width:100%;margin-top:6px" data-x="buscar">'+ico('buscar')+'Buscar</button>');
 }
 
+/* ---------- Buscador de opciones: escribe lo que buscas y la app te lleva ---------- */
+var PEND_MOD = null;
+// [id, título, descripción, ícono, sinónimos, requiere instalación]
+var OPCIONES = [
+  ['tarifa','Tarifario y cotizaciones','Tus servicios, precios y lista de precios en PDF','precio','tarifario tarifa precios precio valores valor cobrar cobro honorarios boleta uf lista de precios servicios',0],
+  ['cotnueva','Nueva cotización','Cotizar servicios a una empresa','precio','cotizacion cotizar presupuesto propuesta oferta',0],
+  ['cotlista','Mis cotizaciones','Ver las cotizaciones hechas','precio','cotizaciones presupuestos enviadas aceptadas',0],
+  ['tartabla','Cargar tabla de valores 2026','Servicios referenciales convertidos a UF','docs','tabla de valores referencia chileprevencion valores 2026',0],
+  ['instalaciones','Mis instalaciones','Ver o cambiar de instalación','carpeta','instalaciones empresas centros cambiar empresa centro de trabajo',0],
+  ['nuevainst','Registrar instalación','Agregar una empresa o centro de trabajo','mas','nueva instalacion crear empresa agregar centro registrar',0],
+  ['ajustes','Cuenta y ajustes','Perfil, logo, correos y más','ajustes','cuenta ajustes configuracion perfil logo firma correo',0],
+  ['perfil','Mis datos y logo','Nombre, RUT, registro, cargo y logo','personas','perfil datos nombre rut registro cargo logo',0],
+  ['claveia','Clave gratuita de IA','Usar tu propio cupo de Gemini','ajustes','clave ia gemini api key cupo inteligencia artificial',0],
+  ['clave','Cambiar contraseña','','ajustes','contrasena clave password cambiar',0],
+  ['criterios','Criterios de valoración','Probabilidad, consecuencia y nivel de riesgo','info','criterios metodologia probabilidad consecuencia vep valoracion nivel de riesgo',0],
+  ['novedades','Novedades de la app','Lo nuevo de cada versión','info','novedades cambios version nuevo',0],
+  ['guia','Guía de uso','Recorrido por la app','info','guia ayuda tutorial recorrido como usar',0],
+  ['exportar','Exportar mis datos','Respaldo en Excel','descargar','exportar respaldo backup descargar datos excel',0],
+  ['resumen','Resumen y avance','Cumplimiento y qué hacer hoy','inicio','resumen inicio avance cumplimiento panel que hago hoy',1],
+  ['serv','Servicios y levantamiento','Qué falta, cotizar brechas y paso a paso','maletin','servicios levantamiento diagnostico brechas gestiones que falta auditoria inicial carpetas',1],
+  ['importar','Importar mis archivos','Excel, Word, PDF o foto','subir','importar subir cargar archivo excel pdf foto documentos',1],
+  ['ficha','Ficha de la instalación','Datos de la empresa y del centro','edificio','ficha datos empresa rut direccion organismo administrador mutual',1],
+  ['personal','Nómina de personas','Personas trabajadoras y puestos','personas','nomina trabajadores personal personas rut puestos',1],
+  ['equipo','Equipo de la instalación','Compartir con otras personas expertas','comite','equipo compartir invitar colaborador roles acceso',1],
+  ['evaluar','Evaluar puesto','Evaluación con IA desde texto o foto','evaluar','evaluar evaluacion puesto tarea foto analisis ia',1],
+  ['matriz','Matriz IPER','Peligros, riesgos y medidas','matriz','matriz iper miper peligros riesgos evaluacion de riesgos',1],
+  ['prot','Protocolos MINSAL','Por etapa, área y paso a paso','escudo','protocolos minsal prexor ruido planesi silice tmert mmc tme psicosocial ceal uv radiacion plaguicidas hipobaria altitud citostaticos metales',1],
+  ['programa','Programa de trabajo','Actividades, plazos y responsables','programa','programa plan anual actividades cronograma',1],
+  ['medidas','Medidas y plazos','Seguimiento de medidas','medidas','medidas acciones correctivas seguimiento plazos',1],
+  ['cal','Calendario de vencimientos','Qué vence y exportar a Google Calendar','reloj','calendario vencimientos vence plazos agenda google calendar ics',1],
+  ['mapa','Mapa de riesgos','Croquis con zonas y símbolos','mapa','mapa de riesgos croquis plano layout',1],
+  ['emitir','IRL, reglamento, PTS y EPP','Emitir documentos','emitir','irl odi induccion reglamento interno riohs pts procedimiento epp entrega difusion emitir documento',1],
+  ['insp','Inspecciones','Listas de chequeo en terreno','inspeccion','inspeccion inspecciones checklist lista de chequeo terreno',1],
+  ['obs','Observaciones de conducta','','ojo','observacion conducta comportamiento',1],
+  ['formatos','Formatos del cliente','Checklist o plantilla Word propia','docs','formatos formato cliente plantilla word checklist propio',1],
+  ['inv','Investigaciones','Accidentes y enfermedades profesionales','accidente','investigacion accidente incidente enfermedad profesional arbol de causas diat diep',1],
+  ['indic','Indicadores','Accidentabilidad y siniestralidad','indicadores','indicadores estadisticas tasa accidentabilidad siniestralidad dias perdidos',1],
+  ['comite','Comité Paritario y actas','','comite','comite paritario cphs acta actas reunion',1],
+  ['biblio','Biblioteca','Archivos guardados de la instalación','docs','biblioteca archivos documentos guardados carpeta',1],
+  ['emitidos','Documentos emitidos','PDF y Word generados','docs','documentos emitidos pdf word generados',1],
+  ['hist','Historial de cambios','','historial','historial cambios registro auditoria',1],
+  ['cotizar','Cotizar a esta empresa','Cotización con los datos de la instalación','precio','cotizar empresa instalacion presupuesto',1]
+];
+function nqOp(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+function opcionesPara(q){
+  var t = nqOp(q).split(/\s+/).filter(function(w){ return w.length>=2; }); if (!t.length) return [];
+  return OPCIONES.filter(function(o){ return o[0]!=='admin' || esPropietario(); }).map(function(o){
+    var tit = nqOp(o[1]), all = tit+' '+nqOp(o[2])+' '+o[4], pts = 0;
+    for (var i=0; i<t.length; i++){ var w = t[i]; if (tit.indexOf(w)===0) pts += 5; else if (tit.indexOf(w)>=0) pts += 4; else if (all.indexOf(w)>=0) pts += 2; else if (w.length>=4 && all.indexOf(w.slice(0, w.length-1))>=0) pts += 1; else return null; }
+    return {o:o, p:pts}; }).filter(Boolean).sort(function(a, b){ return b.p-a.p; }).slice(0, 6).map(function(x){ return x.o; });
+}
+function irOpcion(id){
+  cerrarSheet(); var o = OPCIONES.filter(function(x){ return x[0]===id; })[0]; if (!o) return;
+  if (o[5] && !cfg.centro){
+    var L = SRV.centros||[];
+    if (L.length===1){ PEND_MOD = id; return elegirCentro(L[0].id); }
+    PEND_MOD = id; toast('Elige la instalación y te llevo a "'+o[1]+'".', 5000); return abrirSelectorCentro();
+  }
+  var tras = function(fn){ setTimeout(fn, 250); };
+  switch (id){
+    case 'tarifa': return irTarifa('tarifa');
+    case 'cotlista': return irTarifa('lista');
+    case 'cotnueva': TAR.cot = null; irTarifa('lista'); return tras(function(){ if (TAR.t){ nuevaCot(); render(); } else { var k = setInterval(function(){ if (TAR.t){ clearInterval(k); nuevaCot(); render(); } }, 300); setTimeout(function(){ clearInterval(k); }, 15000); } });
+    case 'tartabla': irTarifa('tarifa'); return tras(function(){ var k = setInterval(function(){ if (TAR.t && !TAR.t.error){ clearInterval(k); abrirTablaRef(); } }, 300); setTimeout(function(){ clearInterval(k); }, 15000); });
+    case 'instalaciones': return abrirSelectorCentro();
+    case 'nuevainst': irA('centros'); return tras(function(){ abrirCentro(null); });
+    case 'ajustes': return irA('ajustes');
+    case 'perfil': irA('ajustes'); return tras(function(){ abrirPerfil(); });
+    case 'claveia': irA('ajustes'); return tras(function(){ var b = $('btnClaveIA'); if (b) b.click(); });
+    case 'clave': irA('ajustes'); return tras(function(){ abrirCambiarClave(); });
+    case 'criterios': return abrirCriterios();
+    case 'novedades': return abrirNovedades(true);
+    case 'guia': return iniciarTour();
+    case 'exportar': irA('ajustes'); return tras(function(){ exportarDatos(); });
+  }
+  irModulo(id);
+}
+
 /* ---------- Buscador global ---------- */
 var BUSCA = {q:'', r:[], t:null, srv:false};
 var TIPO_BUSCA = {instalacion:['Instalación','carpeta'], persona:['Persona','personas'], documento:['Documento','docs'], investigacion:['Investigación','accidente'], mapa:['Mapa de riesgos','mapa'], tarea:['Tarea de la matriz','matriz']};
 function abrirBuscador(){
   BUSCA = {q:'', r:[], t:null, srv:false};
-  abrirSheet(cabecera('Buscar')+'<input type="search" class="search" id="bgQ" placeholder="Empresa, instalación, persona, tarea o documento" autocomplete="off" style="margin-top:0"><div id="bgR"><p class="muted">Escribe al menos 2 letras. Busca en todas tus instalaciones.</p></div>');
+  abrirSheet(cabecera('Buscar')+'<input type="search" class="search" id="bgQ" placeholder="Busca una opción o un dato: tarifario, matriz, una persona…" autocomplete="off" style="margin-top:0"><div id="bgR"></div>'); pintarBusqueda();
   setTimeout(function(){ var i = $('bgQ'); if (i) i.focus(); }, 250);
 }
 function pintarBusqueda(){
   var el = $('bgR'); if (!el) return; var R = BUSCA.r;
-  if (BUSCA.q.length<2){ el.innerHTML = '<p class="muted">Escribe al menos 2 letras. Busca en todas tus instalaciones.</p>'; return; }
-  el.innerHTML = (R.length ? '<div class="list">'+R.map(function(x, i){ var t = TIPO_BUSCA[x.tipo]||['','docs'];
+  var filaOp = function(o){ return '<button class="li" data-x="bop:'+o[0]+'"><span class="fi">'+ico(o[3])+'</span><span class="tx"><b>'+esc(o[1])+'</b>'+(o[2]?'<span>'+esc(o[2])+'</span>':'')+'</span><span class="chev">'+ico('chev')+'</span></button>'; };
+  if (BUSCA.q.length<2){ el.innerHTML = '<div class="sec-t" style="margin-top:4px">Accesos rápidos</div><div class="list">'+['tarifa','cotnueva','serv','matriz','prot','emitir','cal','ajustes'].map(function(id){ return OPCIONES.filter(function(o){ return o[0]===id; })[0]; }).map(filaOp).join('')+'</div>'; return; }
+  var OP = opcionesPara(BUSCA.q);
+  var opH = OP.length ? '<div class="sec-t" style="margin-top:4px">Ir a</div><div class="list">'+OP.map(filaOp).join('')+'</div>' : '';
+  if (OP.length && !R.length && !BUSCA.srv){ el.innerHTML = opH; return; }
+  el.innerHTML = opH + (OP.length && R.length ? '<div class="sec-t">En tus datos</div>' : '') + (R.length ? '<div class="list">'+R.map(function(x, i){ var t = TIPO_BUSCA[x.tipo]||['','docs'];
     return '<button class="li" data-x="bres:'+i+'"><span class="fi">'+ico(t[1])+'</span><span class="tx"><b class="wrap">'+esc(x.titulo)+'</b><span>'+esc(t[0])+(x.sub?' · '+esc(x.sub):'')+'</span></span><span class="chev">'+ico('chev')+'</span></button>'; }).join('')+'</div>' :
     (BUSCA.srv ? '<p class="muted">Buscando…</p>' : '<p class="muted">Sin resultados para "'+esc(BUSCA.q)+'".</p>'));
 }
@@ -5709,6 +5856,8 @@ function abrirResultado(x){
   if (x.centro && idC(cfg.centro)!==x.centro){ elegirCentro(x.centro); setTimeout(ir, 200); } else ir();
 }
 document.addEventListener('input', function(e){ if (e.target.id==='bgQ') buscarAhora(e.target.value); });
+document.addEventListener('click', function(e){ var b = e.target.closest('[data-x^="bop:"]'); if (!b) return; e.preventDefault(); e.stopPropagation(); irOpcion(b.dataset.x.slice(4)); }, true);
+document.addEventListener('keydown', function(e){ if (e.key==='Enter' && e.target && e.target.id==='bgQ'){ var b = document.querySelector('#bgR [data-x]'); if (b){ e.preventDefault(); b.click(); } } });
 
 /* ---------- Indicadores ---------- */
 var IND = {anio:new Date().getFullYear(), dotacion:'', horas:42};
@@ -5884,9 +6033,16 @@ function bloqueAjustes34(){
 
 /* ---------- Aviso de novedades (una vez por versión) ---------- */
 var NOVEDADES = [
+  ['Avanza con datos incompletos','Registra la empresa solo con su nombre y completa el resto después. En el Resumen y al emitir verás qué datos faltan, con un acceso directo a cada uno.'],
+  ['Contratistas','Ficha con RUT de la empresa principal, faena, contrato y administrador/a de contrato. Si la contratista trabaja para otra empresa principal, regístrala como otra instalación con sus datos ya copiados.'],
+  ['Tabla de valores 2026','En el Tarifario: carga la tabla referencial convertida a UF, con precios de actualización y la gestión de cada servicio.'],
+  ['Servicios y levantamiento','Menú → Inicio: marca qué documentos tiene la empresa, cotiza lo que falta y sigue cada servicio paso a paso dentro de la app.'],
+  ['Protocolos paso a paso','Cada etapa de los protocolos MINSAL trae su paso a paso, con acceso directo al módulo de la app donde se hace.'],
+  ['Tarifario y cotizaciones','En Mis instalaciones → Tarifario: tus servicios con precio de elaboración y de actualización, observaciones, lista de precios en PDF y cotizaciones con retención de boleta de honorarios. Puedes cargar tu tarifario desde un archivo.'],
+  ['Protocolos MINSAL por etapa','Menú → 2 → Protocolos MINSAL: PREXOR, PLANESI, TME, psicosocial, UV, plaguicidas, hipobaria, citostáticos y metales, cada uno por separado, con sus etapas por área. Los plazos pasan al calendario.'],
   ['Abrir tus documentos','Los PDF y Word ahora se descargan desde la app con tu cuenta: ya no hace falta pedir acceso en Google Drive.'],
   ['Formatos del cliente','Menú → 5 → Formatos del cliente: sube el checklist o el Word del mandante. El checklist se elige al inspeccionar y el Word se completa idéntico al original.'],
-  ['Importaciones grandes','Las matrices largas se leen por partes, con avance. Si se agota el cupo de la IA, continúas donde quedó. La nómina en PDF o foto se lee sin IA, y se aceptan .xls y .doc antiguos.'],
+  ['Importaciones grandes','Las matrices largas se leen por partes, con avance. Si se agota el cupo de la IA, continúas donde quedó. Los PDF escaneados y las fotos los lee primero Google (la IA recibe solo el texto, sin nombres ni RUT). La nómina en PDF o foto se lee sin IA, y se aceptan .xls y .doc antiguos.'],
   ['Equipo de la instalación','Menú → 1 → Equipo: da acceso a otra persona experta con su propia cuenta (solo revisar, editar o aprobar).'],
   ['Calendario de vencimientos','Menú → 3 → Calendario: todo lo que vence, y descarga para Google Calendar con aviso el día anterior.'],
   ['Indicadores comparados','Comparación con el año anterior, tasas del organismo administrador y registro rápido de accidentes.'],
@@ -6074,7 +6230,7 @@ function renderImportar(){
   if (IMP.paso===1){
     h += '<div class="pasos-imp"><b>1</b> Elige qué es <span>›</span> <b class="off">2</b> Revisa <span>›</span> <b class="off">3</b> Guarda</div>';
     h += '<div class="list">'+TIPOS_IMP.map(function(t){ return '<button class="li'+(IMP.tipo===t[0]?' sel':'')+'" data-x="imptipo:'+t[0]+'"><span class="fi">'+ico(t[3])+'</span><span class="tx"><b class="wrap">'+t[1]+'</b><span>'+t[2]+'</span></span>'+(IMP.tipo===t[0]?'<span class="bdg ok sm">Elegido</span>':'')+'</button>'; }).join('')+'</div>';
-    h += '<div class="pista" style="margin-top:12px">Formatos: Excel (.xlsx, .xls, .ods), CSV, Word (.docx, .doc, .odt, .rtf), PowerPoint, PDF o foto. Hasta 10 MB. Los formatos antiguos se convierten solos; si el archivo no sirve, la app te dice qué hacer. El archivo original queda guardado en la biblioteca de la instalación.</div>';
+    h += '<div class="pista" style="margin-top:12px">Formatos: Excel (.xlsx, .xls, .ods), CSV, Word (.docx, .doc, .odt, .rtf), PowerPoint, PDF o foto. Hasta 10 MB. Los formatos antiguos se convierten solos. Los PDF escaneados y las fotos los lee primero el lector de texto de Google, así la IA recibe solo el texto, sin nombres ni RUT. El archivo original queda guardado en la biblioteca de la instalación.</div>';
     return [h, '<button class="btn" data-x="impelegir">'+ico('subir')+'Elegir archivo</button>'];
   }
   if (IMP.paso===3){
@@ -6090,7 +6246,7 @@ function renderImportar(){
   var r = IMP.r, T = (TIPOS_IMP.filter(function(t){ return t[0]===r.tipo; })[0]||[])[1]||r.tipo;
   h += '<div class="pasos-imp"><b class="off">1</b> Elige qué es <span>›</span> <b>2</b> Revisa <span>›</span> <b class="off">3</b> Guarda</div>';
   h += '<div class="card"><div class="lbl"><b>'+esc(T)+'</b>'+(r.detectado||IMP.tipo==='auto'?'<span class="bdg blue sm">detectado</span>':'')+'</div><p style="margin:4px 0 0">'+esc(r.resumen||'')+'</p>'+
-    '<p class="muted" style="margin:4px 0 0;font-size:13px">Archivo: '+esc(IMP.a.nombre)+(r.sinIA?' · leído sin IA':' · leído con IA: revisa todo antes de guardar')+'</p>'+(r.notas?'<p class="muted" style="margin:4px 0 0;font-size:13px">'+esc(r.notas)+'</p>':'')+
+    '<p class="muted" style="margin:4px 0 0;font-size:13px">Archivo: '+esc(IMP.a.nombre)+(r.sinIA?' · leído sin IA':r.ocr?' · texto escaneado leído por Google y ordenado por la IA, sin nombres ni RUT: revisa todo antes de guardar':' · leído con IA: revisa todo antes de guardar')+'</p>'+(r.avisoOCR?'<p class="muted" style="margin:4px 0 0;font-size:13px">'+ico('alerta')+' '+esc(r.avisoOCR)+'</p>':'')+(r.notas?'<p class="muted" style="margin:4px 0 0;font-size:13px">'+esc(r.notas)+'</p>':'')+
     ((r.columnas||[]).length?'<details class="mas-info"><summary>Columnas reconocidas</summary><p class="muted" style="font-size:13px">'+r.columnas.map(esc).join(' · ')+'</p></details>':'')+'</div>';
   var it = r.items||[], fila = function(k, cuerpo, cls){ return '<div class="imp-it'+(cls||'')+'">'+cuerpo+'</div>'; };
   var aviso = function(x){ return x.aviso ? '<div class="imp-av">'+esc(x.aviso)+'</div>' : (x.dudoso ? '<div class="imp-av">Revisar: dato dudoso en el original</div>' : ''); };
@@ -6145,10 +6301,10 @@ function impLeer(file){
   var mal = revisarArchivo(file, 'todo'); if (mal) return avisoFormato(mal);
   leerArchivoB64(file).then(function(data){
     IMP.a = {nombre:file.name, mime:file.type || '', data:data};
-    var grande = ['auto','matriz','checklist','programa','medidas'].indexOf(IMP.tipo)>=0 && /\.(xlsx|xlsm|xls|ods|csv|tsv|docx|doc|odt|rtf|txt)$/i.test(file.name);
+    var grande = ['auto','matriz','checklist','programa','medidas'].indexOf(IMP.tipo)>=0 && /\.(xlsx|xlsm|xls|ods|csv|tsv|docx|doc|odt|rtf|txt|pdf)$/i.test(file.name);
     return (grande ? impLeerGrande() : Promise.resolve(false)).then(function(dividido){
       if (dividido) return null;
-      busy(true,'Leyendo el archivo…', IMP.tipo==='nomina'||IMP.tipo==='registros' ? 'Sin IA: se reconocen las columnas o el texto' : 'La IA reconoce los datos; puede tardar un minuto');
+      busy(true,'Leyendo el archivo…', IMP.tipo==='nomina'||IMP.tipo==='registros' ? 'Sin IA: se reconocen las columnas o el texto' : (/\.pdf$/i.test(IMP.a.nombre||'') || /^image\//.test(IMP.a.mime||'') ? 'Google lee el texto escaneado y la IA lo ordena; puede tardar un minuto' : 'La IA reconoce los datos; puede tardar un minuto'));
       return run('importarLeer', cfg.centro, IMP.tipo, IMP.a);
     });
   }).then(function(r){ if (!r) return; busy(false); IMP.r = r; if (r.marcadas){ r.sel = {}; r.marcadas.forEach(function(id){ r.sel[id] = true; }); } IMP.paso = 2; render(); }).catch(function(e){ busy(false); toast(e.message, 8000); });
@@ -6239,7 +6395,7 @@ function impSeguirLote(){
         '<button class="btn" data-x="impcont">Continuar desde la parte '+(L.i+1)+'</button><button class="btn sec" style="margin-top:8px" data-x="impclave">Usar mi propia clave gratuita de IA</button><button class="btn ghost" style="width:100%;margin-top:6px" data-x="impcancel">Cancelar la importación</button>'); });
 }
 function impLeerGrande(){
-  busy(true,'Revisando el tamaño del archivo…');
+  busy(true,'Revisando el archivo…', /\.pdf$/i.test(IMP.a.nombre||'') ? 'Si está escaneado, Google lee el texto primero' : '');
   return run('importarPreparar', cfg.centro, IMP.tipo, IMP.a).then(function(p){
     busy(false);
     if (!p.partes) return false;
@@ -6363,7 +6519,7 @@ function abrirAccRapido(){
 /* ---------- 8) Calendario de vencimientos ---------- */
 var CAL_TODAS = false;
 function cargarCal(){ if (!online()) return; datos.cal = null; run('vencimientos', cfg.centro||'', CAL_TODAS).then(function(L){ datos.cal = L; if (tab==='cal') render(true); }).catch(function(e){ datos.cal = []; toast(e.message); }); }
-var TIPO_CAL = {medida:['Medida','medidas'], programa:['Programa de trabajo','programa'], irl:['Actualización de IRL','personas'], revision:['Revisión anual de la matriz','matriz']};
+var TIPO_CAL = {protocolo:['Protocolo MINSAL','escudo'], medida:['Medida','medidas'], programa:['Programa de trabajo','programa'], irl:['Actualización de IRL','personas'], revision:['Revisión anual de la matriz','matriz']};
 function renderCal(){
   if (!cfg.centro) return [sinCentro(),''];
   var h = '<div class="cab"><div><h2>Calendario de vencimientos</h2><div class="muted">Medidas, actividades del programa, actualizaciones de IRL y revisiones anuales de la matriz.</div></div></div>';
@@ -6443,17 +6599,403 @@ document.addEventListener('click', function(e){
   if (c==='mapz') return zoomMapa(a[1]==='mas'?1.25:a[1]==='menos'?0.8:0);
 }, true);
 
+/* ======================= v37: tarifario, cotizaciones y protocolos MINSAL ======================= */
+var TAR = {sub:'tarifa', t:null, cots:null, cot:null};
+function uf2(v){ if (v==null || v==='' || isNaN(+v)) return '—'; var s = (Math.round(+v*100)/100).toFixed(2).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+s[1]+' UF'; }
+function pesosTxt(v){ return '$'+String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+function numIn(v){ var n = parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')); return isFinite(n) ? n : null; }
+function numOut(v){ return v==null || v==='' ? '' : String(v).replace('.', ','); }
+function cargarTarifa(){
+  if (!online()) return;
+  run('obtenerTarifario').then(function(t){ TAR.t = t; if (tab==='tarifa') render(true); }).catch(function(e){ TAR.t = {error:e.message}; if (tab==='tarifa') render(true); });
+  run('listarCotizaciones').then(function(l){ TAR.cots = l; if (tab==='tarifa') render(true); }).catch(function(){ TAR.cots = []; });
+}
+function irTarifa(sub){ TAR.sub = sub || TAR.sub || 'tarifa'; if (!TAR.t) cargarTarifa(); irA('tarifa'); }
+function renderTarifa(){
+  var h = '<h2>Tarifario y cotizaciones</h2><p class="sub">Tus servicios con su precio de elaboración y de actualización, la lista de precios en PDF y las cotizaciones a cada empresa.</p>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  var T = TAR.t; if (!T) return [h+cargando(),'']; if (T.error) return [h+'<div class="empty">'+esc(T.error)+'</div>',''];
+  if (TAR.sub==='cot' && TAR.cot) return renderCotEditor();
+  h += '<div style="display:flex;gap:8px;margin:4px 0 14px">'+[['tarifa','Tarifario'],['lista','Cotizaciones']].map(function(s){ return '<button class="chip'+((TAR.sub==='lista')===(s[0]==='lista')?' on':'')+'" data-x="tarsub:'+s[0]+'">'+s[1]+'</button>'; }).join('')+'</div>';
+  if (TAR.sub==='lista') return renderCotLista(h);
+  var S = T.servicios||[], cats = [], por = {};
+  S.forEach(function(s, i){ var k = s.categoria||'Otros'; if (!por[k]){ por[k] = []; cats.push(k); } por[k].push(i); });
+  cats.sort(function(a,b){ var ia = (T.categorias||[]).indexOf(a), ib = (T.categorias||[]).indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib); });
+  if (!S.length) h += '<div class="card" style="text-align:center"><p style="margin-top:0">Aún no tienes servicios. Agrégalos uno a uno o carga tu tarifario desde un archivo (Excel, Word, PDF o foto).</p></div>';
+  if (S.length > 8) h += '<input type="search" class="search" id="tarBus" placeholder="Buscar servicio" style="margin-bottom:6px">';
+  cats.forEach(function(k){
+    h += '<div data-tcat><div class="sec-t">'+esc(k)+' ('+por[k].length+')</div><div class="filas">'+por[k].map(function(i){ var s = S[i];
+      return '<div class="fila" data-tnom="'+esc((s.nombre+' '+(s.detalle||'')).toLowerCase())+'" style="'+(s.activo===false?'opacity:.55':'')+'"><span class="tx" data-x="tarsrv:'+i+'" style="cursor:pointer"><b>'+esc(s.nombre)+'</b><span class="m">'+esc(s.unidad||'')+
+        ' · Elaboración: <span style="font-weight:700;color:var(--ink)">'+uf2(s.precioNuevo)+'</span> · Actualización: <span style="font-weight:700;color:var(--ink)">'+(s.precioAct==null?'no aplica':uf2(s.precioAct))+'</span>'+(s.activo===false?' · oculto en el PDF':'')+'</span>'+(s.detalle?'<span class="m">'+esc(s.detalle)+'</span>':'')+(s.ref||s.gestion?'<span class="m" style="font-size:12px">'+esc([s.ref, s.gestion?'Gestión: '+((T.gestiones||[]).filter(function(g){ return g.id===s.gestion; })[0]||{}).nombre:''].filter(String).join(' · '))+'</span>':'')+'</span>'+
+        '<span class="e" style="display:flex;gap:4px"><button class="chip" data-x="tarsub_up:'+i+'" aria-label="Subir">↑</button><button class="chip" data-x="tarsub_dn:'+i+'" aria-label="Bajar">↓</button><button class="chip" data-x="tarsrv:'+i+'">'+ico('editar')+'</button></span></div>';
+    }).join('')+'</div></div>';
+  });
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn sec" style="width:auto" data-x="tarsrv:-1">'+ico('mas')+'Agregar servicio</button><button class="btn sec" style="width:auto" data-x="tarimp">'+ico('subir')+'Cargar desde archivo</button>'+
+    '<button class="btn sec" style="width:auto" data-x="tartabla">'+ico('docs')+'Cargar tabla de valores 2026</button>'+(S.length?'<button class="btn sec" style="width:auto" data-x="taract">'+ico('precio')+'Precios de actualización</button>':'')+'</div>';
+  h += '<input type="file" id="archTar" class="hidden" accept="'+ACEPTA_ARCH+'">';
+  var ufTxt = T.uf ? 'UF del '+fecha(T.uf.fecha)+': '+pesosTxt(T.uf.valor) : 'No se pudo obtener la UF del día: el PDF mostrará solo UF.';
+  h += '<div class="card"><h3 style="margin-top:0">Condiciones y observaciones</h3>'+
+    lab('Título del documento')+'<input type="text" id="tarTit" value="'+esc(T.titulo||'Tarifario de servicios')+'">'+
+    lab('Observaciones', 'Aparecen al final de la lista de precios y se proponen en cada cotización.')+'<textarea id="tarObs" rows="4" placeholder="Ej.: los valores no incluyen traslados fuera de la región; las capacitaciones son para grupos de hasta 20 personas.">'+esc(T.observaciones||'')+'</textarea>'+
+    lab('Forma de pago')+'<textarea id="tarPago" rows="2" placeholder="Ej.: 50% al aceptar y 50% contra entrega, transferencia a la cuenta indicada.">'+esc(T.condicionesPago||'')+'</textarea>'+
+    '<div class="grid2"><div>'+lab('Validez (días)')+'<input type="number" min="1" max="365" id="tarVal" value="'+esc(T.validezDias||30)+'"></div><div>'+lab('Retención boleta de honorarios (%)')+
+    '<input type="text" inputmode="decimal" id="tarRet" value="'+esc(numOut(T.retencion))+'"'+(T.retencionAuto!==false?' disabled':'')+'></div></div>'+
+    '<label class="chk"><input type="checkbox" id="tarRetAuto"'+(T.retencionAuto!==false?' checked':'')+'> Usar la retención legal del año (2026: 15,25%; 2027: 16%; 2028: 17%)</label>'+
+    '<label class="chk"><input type="checkbox" id="tarPesos"'+(T.mostrarPesos!==false?' checked':'')+'> Mostrar el equivalente en pesos con la UF del día</label><div class="pista">'+esc(ufTxt)+'</div>'+
+    '<div style="height:10px"></div><button class="btn sec" data-x="tarcond">Guardar condiciones</button></div>';
+  return [h, S.length ? '<button class="btn" data-x="tarpdf">'+ico('descargar')+'Generar PDF del tarifario</button>' : ''];
+}
+function guardarServicios(msg){
+  busy(true,'Guardando…');
+  return run('guardarTarifario', {servicios:TAR.t.servicios}).then(function(t){ busy(false); TAR.t = t; render(true); if (msg) toast(msg); }).catch(function(e){ busy(false); toast(e.message); cargarTarifa(); });
+}
+function abrirServicio(i){
+  var T = TAR.t, s = i>=0 ? T.servicios[i] : {categoria:(T.categorias||[])[0], unidad:'por servicio', activo:true};
+  var cats = (T.categorias||[]).concat((T.servicios||[]).map(function(x){ return x.categoria; })).filter(function(v, k, a){ return v && a.indexOf(v)===k; });
+  abrirSheet(cabecera(i>=0?'Editar servicio':'Nuevo servicio')+
+    lab('Nombre del servicio')+'<input type="text" id="tsN" value="'+esc(s.nombre||'')+'" placeholder="Ej.: Elaboración de matriz IPER">'+
+    lab('Categoría')+'<input type="text" id="tsC" list="tsCats" value="'+esc(s.categoria||'')+'"><datalist id="tsCats">'+cats.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist>'+
+    lab('Detalle o alcance (opcional)')+'<textarea id="tsD" rows="3" placeholder="Qué incluye el servicio">'+esc(s.detalle||'')+'</textarea>'+
+    lab('Unidad')+'<input type="text" id="tsU" list="tsUnis" value="'+esc(s.unidad||'')+'"><datalist id="tsUnis">'+['por servicio','por instalación','por empresa','por mes','por hora','por visita','por persona','por charla','por puesto de trabajo','por documento'].map(function(u){ return '<option value="'+u+'">'; }).join('')+'</datalist>'+
+    '<div class="grid2"><div>'+lab('Precio de elaboración (UF)')+'<input type="text" inputmode="decimal" id="tsP" value="'+esc(numOut(s.precioNuevo))+'" placeholder="0,00"></div><div>'+lab('Precio de actualización (UF)', 'Déjalo vacío si el servicio no tiene actualización.')+'<input type="text" inputmode="decimal" id="tsA" value="'+esc(numOut(s.precioAct))+'" placeholder="No aplica"></div></div>'+
+    lab('Nota (opcional, sale en el PDF)')+'<input type="text" id="tsNo" value="'+esc(s.nota||'')+'" placeholder="Ej.: más traslado fuera de la ciudad">'+
+    lab('Gestión en la app', 'El paso a paso que se usa cuando cotizas y realizas este servicio en una instalación.')+'<select id="tsG"><option value="">Sin gestión asociada</option>'+(T.gestiones||[]).map(function(g){ return '<option value="'+g.id+'"'+(s.gestion===g.id?' selected':'')+'>'+esc(g.nombre)+'</option>'; }).join('')+'</select>'+
+    (s.ref?'<div class="pista">'+esc(s.ref)+'</div>':'')+
+    '<label class="chk"><input type="checkbox" id="tsAct"'+(s.activo!==false?' checked':'')+'> Mostrar en la lista de precios</label>'+
+    '<div style="height:12px"></div><button class="btn" id="tsOk">Guardar servicio</button>'+
+    (i>=0?'<div style="height:8px"></div><button class="btn sec" id="tsDup">'+ico('copiar')+'Duplicar</button><div style="height:8px"></div><button class="btn ghost peligro" id="tsDel">Quitar servicio</button>':''));
+  $('tsOk').onclick = function(){
+    var n = $('tsN').value.trim(); if (!n) return toast('Escribe el nombre del servicio.');
+    var p = numIn($('tsP').value), a = $('tsA').value.trim() ? numIn($('tsA').value) : null;
+    if ($('tsP').value.trim() && p==null) return toast('Revisa el precio de elaboración.');
+    var x = {id:s.id, categoria:$('tsC').value.trim()||'Otros', nombre:n, detalle:$('tsD').value.trim(), unidad:$('tsU').value.trim()||'por servicio', precioNuevo:p, precioAct:a, nota:$('tsNo').value.trim(), activo:$('tsAct').checked, gestion:$('tsG').value, ref:s.ref||''};
+    if (i>=0) TAR.t.servicios[i] = x; else TAR.t.servicios.push(x);
+    cerrarSheet(); guardarServicios('Servicio guardado.');
+  };
+  if (i>=0){
+    $('tsDel').onclick = function(){ TAR.t.servicios.splice(i,1); cerrarSheet(); guardarServicios('Servicio quitado.'); };
+    $('tsDup').onclick = function(){ var c = JSON.parse(JSON.stringify(TAR.t.servicios[i])); delete c.id; c.nombre += ' (copia)'; TAR.t.servicios.splice(i+1, 0, c); cerrarSheet(); guardarServicios('Servicio duplicado.'); };
+  }
+}
+function tarImportar(file){
+  var mal = revisarArchivo(file, 'todo'); if (mal) return avisoFormato(mal);
+  leerArchivoB64(file).then(function(data){
+    busy(true,'Leyendo tu tarifario…', /\.(xlsx|xls|ods|csv)$/i.test(file.name) ? 'Se reconocen las columnas' : 'La IA reconoce los servicios y precios');
+    return run('leerTarifarioArchivo', {nombre:file.name, mime:file.type||'', data:data});
+  }).then(function(r){
+    busy(false); var L = r.servicios; L.forEach(function(s){ s.usar = true; });
+    abrirSheet(cabecera('Servicios encontrados')+'<p class="muted" style="margin-top:0">'+L.length+' servicio(s). Revisa los precios: después puedes editar cada uno.</p>'+
+      '<div class="filas">'+L.map(function(s, k){ return '<label class="fila" style="cursor:pointer"><span class="fi" style="margin-left:10px"><input type="checkbox" data-tusar="'+k+'" checked></span><span class="tx"><b>'+esc(s.nombre)+'</b><span class="m">'+esc(s.categoria)+' · '+esc(s.unidad)+
+        ' · Elaboración: '+uf2(s.precioNuevo)+' · Actualización: '+(s.precioAct==null?'no aplica':uf2(s.precioAct))+(s.nota?' · '+esc(s.nota):'')+'</span></span></label>'; }).join('')+'</div>'+
+      (r.observaciones?'<label class="chk"><input type="checkbox" id="tiObs" checked> Usar también las observaciones del archivo</label>':'')+
+      ((TAR.t.servicios||[]).length?'<label class="chk"><input type="checkbox" id="tiRep"> Reemplazar los servicios que ya tengo (si no, se agregan)</label>':'')+
+      '<div style="height:12px"></div><button class="btn" id="tiOk">Guardar en mi tarifario</button>');
+    document.querySelectorAll('[data-tusar]').forEach(function(c){ c.onchange = function(){ L[+c.dataset.tusar].usar = c.checked; }; });
+    $('tiOk').onclick = function(){
+      var nuevos = L.filter(function(s){ return s.usar; }).map(function(s){ return {categoria:s.categoria, nombre:s.nombre, detalle:s.detalle, unidad:s.unidad, precioNuevo:s.precioNuevo, precioAct:s.precioAct, nota:s.nota||'', activo:true}; });
+      if (!nuevos.length) return toast('Marca al menos un servicio.');
+      var d = {servicios: ($('tiRep') && $('tiRep').checked ? [] : (TAR.t.servicios||[])).concat(nuevos)};
+      if (r.observaciones && $('tiObs') && $('tiObs').checked) d.observaciones = (TAR.t.observaciones ? TAR.t.observaciones+'\n' : '')+r.observaciones;
+      cerrarSheet(); busy(true,'Guardando…');
+      run('guardarTarifario', d).then(function(t){ busy(false); TAR.t = t; render(); toast(nuevos.length+' servicio(s) cargados.'); }).catch(function(e){ busy(false); toast(e.message); });
+    };
+  }).catch(function(e){ busy(false); toast(e.message, 8000); });
+}
+/* ---------- Cotizaciones ---------- */
+var EST_COT = {Borrador:'neu', Enviada:'blue', Aceptada:'ok', Rechazada:'crit'};
+function renderCotLista(h){
+  var L = TAR.cots; if (!L) return [h+cargando(),''];
+  h += L.length ? '<div class="filas">'+L.map(function(c){ return '<div class="fila" data-x="cotabrir:'+esc(c.id)+'" style="cursor:pointer"><span class="tx"><b>N° '+esc(c.numero)+' · '+esc(c.cliente)+'</b><span class="m">'+fecha(c.fecha+'T12:00:00')+' · '+uf2(c.total)+'</span></span>'+
+    '<span class="e"><span class="bdg '+(EST_COT[c.estado]||'neu')+' sm">'+esc(c.estado)+'</span></span></div>'; }).join('')+'</div>' : '<div class="empty">Aún no tienes cotizaciones.</div>';
+  var cs = SRV.centros||[];
+  return [h, '<button class="btn" data-x="cotnueva">'+ico('mas')+'Nueva cotización</button>'];
+}
+function nuevaCot(cliente){
+  var T = TAR.t||{};
+  TAR.cot = {fecha:hoyIso(), cliente:cliente||{}, centro:(cliente&&cliente.centro)||'', items:[], descuento:0, validezDias:T.validezDias||30, condicionesPago:T.condicionesPago||'', observaciones:T.observaciones||'', estado:'Borrador'};
+  TAR.sub = 'cot';
+}
+function abrirCotizacionCentro(){
+  if (!online()) return toast('Necesitas conexión.');
+  busy(true,'Preparando la cotización…');
+  Promise.all([run('obtenerTarifario'), run('datosClienteCot', cfg.centro)]).then(function(r){ busy(false); TAR.t = r[0]; nuevaCot(r[1]); run('listarCotizaciones').then(function(l){ TAR.cots = l; }).catch(function(){}); irA('tarifa'); })
+    .catch(function(e){ busy(false); toast(e.message); });
+}
+function totCot(C){
+  var T = TAR.t||{}, b = 0; (C.items||[]).forEach(function(i){ b += (numIn(i.cantidad)||0)*(numIn(i.precio)||0); });
+  var d = Math.max(0, Math.min(100, numIn(C.descuento)||0)), n = b*(1-d/100), r = n*(+T.retencion||0)/100;
+  return {subtotal:b, descuento:d, bruto:n, retencion:r, liquido:n-r, tasa:+T.retencion||0};
+}
+function htmlTotCot(){
+  var C = TAR.cot, t = totCot(C), uf = TAR.t && TAR.t.mostrarPesos!==false ? TAR.t.uf : null;
+  return (t.descuento?'<div class="fila"><span class="tx">Subtotal</span><span class="e">'+uf2(t.subtotal)+'</span></div><div class="fila"><span class="tx">Descuento '+num(t.descuento)+'%</span><span class="e">− '+uf2(t.subtotal-t.bruto)+'</span></div>':'')+
+    '<div class="fila"><span class="tx"><b>Total honorarios (bruto)</b></span><span class="e"><b>'+uf2(t.bruto)+'</b>'+(uf?'<br><small class="muted">≈ '+pesosTxt(t.bruto*uf.valor)+'</small>':'')+'</span></div>'+
+    '<div class="fila"><span class="tx">Retención '+num(t.tasa)+'% (la retiene la empresa)</span><span class="e">'+uf2(t.retencion)+'</span></div>'+
+    '<div class="fila"><span class="tx">Líquido a recibir</span><span class="e">'+uf2(t.liquido)+(uf?'<br><small class="muted">≈ '+pesosTxt(t.liquido*uf.valor)+'</small>':'')+'</span></div>';
+}
+function renderCotEditor(){
+  var C = TAR.cot, cl = C.cliente||{}, inp = function(k, t, ph, tipo){ return lab(t)+'<input type="'+(tipo||'text')+'" data-ct="'+k+'" value="'+esc((k.indexOf('cliente.')===0?cl[k.slice(8)]:C[k])||'')+'" placeholder="'+esc(ph||'')+'">'; };
+  var h = '<div class="cab"><div><h2>'+(C.id?'Cotización N° '+esc(C.numero):'Nueva cotización')+'</h2><div class="muted">Valores en UF, por boleta de honorarios.</div></div></div>';
+  var cs = SRV.centros||[];
+  h += '<div class="card"><h3 style="margin-top:0">Cliente</h3>'+(cs.length?lab('Tomar los datos de una instalación')+'<select id="cotCentro"><option value="">— Elegir —</option>'+cs.map(function(c){ return '<option value="'+esc(c.id)+'"'+(C.centro===c.id?' selected':'')+'>'+esc(c.razonSocial+' · '+c.nombre)+'</option>'; }).join('')+'</select>':'')+
+    '<div class="grid2"><div>'+inp('cliente.empresa','Entidad empleadora')+'</div><div>'+inp('cliente.rut','RUT')+'</div></div>'+
+    '<div class="grid2"><div>'+inp('cliente.instalacion','Instalación o centro de trabajo')+'</div><div>'+inp('cliente.contacto','Contacto')+'</div></div>'+
+    '<div class="grid2"><div>'+inp('cliente.direccion','Dirección')+'</div><div>'+inp('cliente.correo','Correo','','email')+'</div></div></div>';
+  h += '<div class="sec-t">Servicios</div>';
+  h += (C.items||[]).length ? '<div class="filas">'+C.items.map(function(i, k){
+    return '<div class="fila" style="flex-wrap:wrap;gap:6px;padding-bottom:10px"><span class="tx" style="min-width:100%"><b>'+esc(i.nombre)+'</b>'+(i.unidad?'<span class="m">'+esc(i.unidad)+'</span>':'')+'</span>'+
+      '<div class="grid2" style="width:100%;grid-template-columns:1.3fr .7fr 1fr auto;align-items:end"><div><small class="muted">Modalidad</small><select data-ci="'+k+':modalidad"><option value="nuevo"'+(i.modalidad==='nuevo'?' selected':'')+'>Elaboración</option><option value="act"'+(i.modalidad==='act'?' selected':'')+'>Actualización</option><option value="libre"'+(i.modalidad==='libre'?' selected':'')+'>Especial</option></select></div>'+
+      '<div><small class="muted">Cantidad</small><input type="text" inputmode="decimal" data-ci="'+k+':cantidad" value="'+esc(numOut(i.cantidad))+'"></div><div><small class="muted">Precio (UF)</small><input type="text" inputmode="decimal" data-ci="'+k+':precio" value="'+esc(numOut(i.precio))+'"></div>'+
+      '<button class="chip" data-x="cotquitar:'+k+'" aria-label="Quitar" style="color:var(--int)">'+ico('borrar')+'</button></div></div>'; }).join('')+'</div>' : '<div class="empty">Agrega servicios desde tu tarifario.</div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px"><button class="btn sec" style="width:auto" data-x="cotagregar">'+ico('mas')+'Agregar del tarifario</button><button class="btn sec" style="width:auto" data-x="cotlibre">'+ico('mas')+'Servicio especial</button></div>';
+  h += '<div class="card"><div class="grid2"><div>'+lab('Descuento (%)')+'<input type="text" inputmode="decimal" data-ct="descuento" value="'+esc(numOut(C.descuento||''))+'" placeholder="0"></div><div>'+lab('Validez (días)')+'<input type="number" min="1" data-ct="validezDias" value="'+esc(C.validezDias||30)+'"></div></div>'+
+    '<div class="filas" id="cotTot" style="margin-top:10px">'+htmlTotCot()+'</div></div>';
+  h += '<div class="card">'+lab('Forma de pago')+'<textarea data-ct="condicionesPago" rows="2">'+esc(C.condicionesPago||'')+'</textarea>'+lab('Observaciones')+'<textarea data-ct="observaciones" rows="4">'+esc(C.observaciones||'')+'</textarea>'+
+    '<div class="grid2"><div>'+lab('Fecha')+'<input type="date" data-ct="fecha" value="'+esc(C.fecha||hoyIso())+'"></div><div>'+lab('Estado')+'<select data-ct="estado">'+['Borrador','Enviada','Aceptada','Rechazada'].map(function(e){ return '<option'+(C.estado===e?' selected':'')+'>'+e+'</option>'; }).join('')+'</select></div></div>'+
+    '<label class="chk"><input type="checkbox" id="cotMail"> Enviar el PDF también a mi correo</label></div>';
+  if (C.id && C.estado==='Aceptada') h += '<div class="note">'+(C.centro ? 'Cotización aceptada: crea las gestiones en la instalación para seguir cada servicio paso a paso. <button class="btn sec" style="width:auto;margin-top:8px" data-x="cotgest">'+ico('maletin')+'Crear las gestiones en la instalación</button>' : 'Para crear las gestiones, elige la instalación en "Tomar los datos de una instalación" y guarda.')+'</div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn sec" style="width:auto" data-x="cotvolver">Volver a la lista</button>'+(C.id?'<button class="btn ghost peligro" style="width:auto" data-x="cotdel">Eliminar</button>':'')+'</div>';
+  return [h, '<div style="display:flex;gap:8px"><button class="btn sec" data-x="cotguardar">Guardar</button><button class="btn" data-x="cotpdf">'+ico('descargar')+'Guardar y generar PDF</button></div>'];
+}
+function cotSet(path, v){
+  var C = TAR.cot; if (path.indexOf('cliente.')===0){ C.cliente = C.cliente||{}; C.cliente[path.slice(8)] = v; } else C[path] = v;
+  var tt = $('cotTot'); if (tt) tt.innerHTML = htmlTotCot();
+}
+function cotAgregar(){
+  var S = (TAR.t.servicios||[]); if (!S.length) return toast('Tu tarifario está vacío. Agrega servicios en la pestaña Tarifario.');
+  abrirSheet(cabecera('Agregar del tarifario')+'<input type="text" class="search" id="caBus" placeholder="Buscar servicio"><div class="filas" id="caList">'+S.map(function(s, i){
+    return '<div class="fila" data-nom="'+esc((s.nombre+' '+s.categoria).toLowerCase())+'"><span class="tx"><b>'+esc(s.nombre)+'</b><span class="m">'+esc(s.categoria)+' · '+esc(s.unidad)+'</span></span><span class="e" style="display:flex;flex-direction:column;gap:4px">'+
+      '<button class="chip" data-x="cotadd:'+i+':nuevo">Elaboración '+uf2(s.precioNuevo)+'</button>'+(s.precioAct!=null?'<button class="chip" data-x="cotadd:'+i+':act">Actualización '+uf2(s.precioAct)+'</button>':'')+'</span></div>'; }).join('')+'</div>');
+  $('caBus').oninput = function(){ var q = this.value.trim().toLowerCase(); document.querySelectorAll('#caList [data-nom]').forEach(function(f){ f.style.display = !q || f.dataset.nom.indexOf(q)>=0 ? '' : 'none'; }); };
+}
+function cotLibre(){
+  abrirSheet(cabecera('Servicio especial')+lab('Nombre')+'<input type="text" id="clN">'+lab('Detalle (opcional)')+'<textarea id="clD" rows="2"></textarea>'+
+    '<div class="grid2"><div>'+lab('Cantidad')+'<input type="text" inputmode="decimal" id="clC" value="1"></div><div>'+lab('Precio unitario (UF)')+'<input type="text" inputmode="decimal" id="clP"></div></div><div style="height:10px"></div><button class="btn" id="clOk">Agregar</button>');
+  $('clOk').onclick = function(){ var n = $('clN').value.trim(); if (!n) return toast('Escribe el nombre.'); TAR.cot.items.push({nombre:n, detalle:$('clD').value.trim(), unidad:'', modalidad:'libre', cantidad:numIn($('clC').value)||1, precio:numIn($('clP').value)||0}); cerrarSheet(); render(true); };
+}
+function cotGuardar(pdf){
+  var C = TAR.cot; if (!(C.items||[]).length) return toast('Agrega al menos un servicio.');
+  if (!(C.cliente||{}).empresa && !(C.cliente||{}).instalacion) return toast('Escribe la entidad empleadora o la instalación.');
+  C.descuento = numIn(C.descuento)||0; C.validezDias = parseInt(C.validezDias,10)||30;
+  busy(true, pdf ? 'Generando la cotización…' : 'Guardando…');
+  return run('guardarCotizacion', C).then(function(c){ TAR.cot = c; if (!pdf){ busy(false); render(true); toast('Cotización N° '+c.numero+' guardada.'); return; }
+    return run('emitirCotizacion', c.id, {enviar:!!($('cotMail')&&$('cotMail').checked)}).then(function(r){ busy(false); TAR.cot = r.cotizacion; render(true); mostrarDocs('Cotización N° '+c.numero, r); }); })
+    .then(function(){ run('listarCotizaciones').then(function(l){ TAR.cots = l; }).catch(function(){}); })
+    .catch(function(e){ busy(false); toast(e.message, 7000); });
+}
+
+/* ---------- Protocolos MINSAL por etapa y área ---------- */
+var PRO = {sel:null, area:null};
+function cargarProt(){ if (!online() || !cfg.centro) return; run('protocolosMinsal', cfg.centro).then(function(r){ datos.prot = r; if (tab==='prot') render(true); }).catch(function(e){ datos.prot = {error:e.message}; if (tab==='prot') render(true); }); }
+var APLICA_TXT = {si:['Aplica','ok'], no:['No aplica','neu'], sugerido:['Sugerido por la matriz','warn'], '':['Sin definir','neu']};
+function renderProt(){
+  if (!cfg.centro) return [sinCentro(),''];
+  var h = '<div class="cab"><div><h2>Protocolos MINSAL</h2><div class="muted">Cada protocolo por separado, con sus etapas por área de la instalación. Los plazos cumplidos pasan al calendario de vencimientos.</div></div></div>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  var D = datos.prot; if (!D) return [h+cargando(),'']; if (D.error) return [h+'<div class="empty">'+esc(D.error)+'</div>',''];
+  if (PRO.sel){ var p = D.protocolos.filter(function(x){ return x.id===PRO.sel; })[0]; if (p) return renderProtDetalle(p, D); PRO.sel = null; }
+  var orden = {si:0, sugerido:1, '':2, no:3};
+  h += '<div class="filas">'+D.protocolos.slice().sort(function(a,b){ return orden[a.aplica]-orden[b.aplica]; }).map(function(p){ var A = APLICA_TXT[p.aplica]||APLICA_TXT[''];
+    return '<div class="fila" data-x="pmabrir:'+p.id+'" style="cursor:pointer"><span class="fi" style="margin-left:10px">'+ico('escudo')+'</span><span class="tx"><b>'+esc(p.nombre)+'</b><span class="m">'+
+      (p.aplica==='no' ? 'Marcado como no aplica' : p.areas.length ? (p.ambito==='centro'?'Toda la instalación':p.areas.length+' área(s)')+' · avance '+p.avance+'% ('+p.cumplidas+' de '+p.total+' etapas)'+(p.vencidas?' · <b style="color:var(--int)">'+p.vencidas+' vencida(s)</b>':'') : p.sugeridoEn.length ? 'La matriz lo sugiere en: '+esc(p.sugeridoEn.join(', ')) : p.etapas.length+' etapas')+
+      '</span>'+(p.areas.length && p.aplica!=='no'?'<span class="prog" style="margin-top:6px"><span class="pt"><i style="width:'+p.avance+'%"></i></span></span>':'')+'</span><span class="e"><span class="bdg '+A[1]+' sm">'+A[0]+'</span></span></div>'; }).join('')+'</div>';
+  h += '<p class="muted" style="font-size:13px">Resumen de los protocolos y guías del MINSAL. Los plazos del informe de tu organismo administrador prevalecen sobre este resumen.</p>';
+  return [h, '<button class="btn" data-x="pmpdf">'+ico('descargar')+'Generar PDF del estado</button>'];
+}
+function renderProtDetalle(p, D){
+  var A = APLICA_TXT[p.aplica]||APLICA_TXT[''], est = D.estados;
+  var h = '<div class="cab"><div><button class="chip" data-x="pmvolver">'+ico('atras')+'Protocolos</button><h2 style="margin-top:10px">'+esc(p.nombre)+'</h2><div class="muted" style="font-size:13px">'+esc(p.norma)+'</div></div></div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><span class="muted" style="align-self:center">¿Aplica en esta instalación?</span>'+[['si','Sí, aplica'],['no','No aplica']].map(function(o){ return '<button class="chip'+(p.aplica===o[0]?' on':'')+'" data-x="pmaplica:'+o[0]+'">'+o[1]+'</button>'; }).join('')+'</div>';
+  if (D.pack) h += '<div class="pista" style="margin-bottom:8px">'+esc(D.pack)+'</div>';
+  if (p.aplica==='sugerido' && p.sugeridoEn.length) h += '<div class="note">La matriz de riesgos sugiere este protocolo en: <b>'+esc(p.sugeridoEn.join(', '))+'</b>.</div>';
+  if (p.aplica==='no') return [h+'<div class="empty">Marcado como no aplica. Si cambia la situación, márcalo como "Sí, aplica".</div>',''];
+  var areas = p.areas.slice();
+  if (p.ambito!=='centro'){
+    if (!PRO.area || areas.indexOf(PRO.area)<0) PRO.area = areas[0]||null;
+    var sinUsar = D.areas.concat(p.sugeridoEn).filter(function(a, i, l){ return a && a!==D.areaCentro && l.indexOf(a)===i && areas.indexOf(a)<0; });
+    h += '<div class="sec-t">Áreas</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+areas.map(function(a){ return '<button class="chip'+(a===PRO.area?' on':'')+'" data-x="pmarea:'+encodeURIComponent(a)+'">'+esc(a)+'</button>'; }).join('')+
+      sinUsar.map(function(a){ return '<button class="chip" data-x="pmadd:'+encodeURIComponent(a)+'" style="border-style:dashed">+ '+esc(a)+(p.sugeridoEn.indexOf(a)>=0?' (sugerida)':'')+'</button>'; }).join('')+
+      '<button class="chip" data-x="pmnueva" style="border-style:dashed">'+ico('mas')+'Otra área</button></div>';
+    if (!areas.length) return [h+'<div class="empty">Agrega las áreas (lugares físicos) donde aplica el protocolo.</div>',''];
+  } else PRO.area = D.areaCentro;
+  var S = (p.estado||{})[PRO.area]||{}, hoy = hoyIso();
+  h += '<div class="sec-t">Etapas'+(p.ambito!=='centro'?' · '+esc(PRO.area):'')+'</div>';
+  h += p.etapas.map(function(e, k){ var x = S[e.id]||{}, st = x.e||'pend', venc = x.p && x.p<hoy && st!=='na' && st!=='ok';
+    var colores = {ok:'ok', curso:'warn', pend:'crit', na:'neu'};
+    return '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>'+(k+1)+'. '+esc(e.n)+'</b><div class="muted" style="font-size:13px">'+esc(e.q)+'</div></div><span class="bdg '+colores[st]+' sm">'+esc(est[st])+'</span></div>'+
+      ((e.ps||[]).length ? '<div style="margin:8px 0 4px"><small class="muted">Paso a paso ('+(x.ps||[]).length+' de '+e.ps.length+')</small>'+e.ps.map(function(q, i){ var hecho = (x.ps||[]).indexOf(i)>=0;
+        return '<div style="display:flex;gap:8px;align-items:flex-start;margin-top:6px"><input type="checkbox" data-pps="'+e.id+':'+i+'"'+(hecho?' checked':'')+' style="margin-top:2px;width:20px;height:20px;flex:none"><div style="flex:1"><span style="'+(hecho?'text-decoration:line-through;color:var(--muted)':'')+'">'+esc(q[0])+'</span>'+(q[1]?'<div style="margin-top:4px">'+chipModulo(q[1],'pm')+'</div>':'')+'</div></div>'; }).join('')+'</div>' : '')+
+      '<details class="mas-info"><summary>Qué hacer y plazo</summary><p style="margin:6px 0">'+esc(e.d)+'</p><p style="margin:6px 0"><b>Plazo:</b> '+esc(e.pz)+'</p>'+(e.ev?'<p style="margin:6px 0"><b>Evidencia:</b> '+esc(e.ev)+'</p>':'')+'</details>'+
+      '<small class="muted">Estado</small><select data-pe="e:'+e.id+'">'+Object.keys(est).map(function(k2){ return '<option value="'+k2+'"'+(st===k2?' selected':'')+'>'+est[k2]+'</option>'; }).join('')+'</select>'+
+      '<div class="grid2" style="margin-top:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><small class="muted">Fecha realizada</small><input type="date" style="min-width:0;width:100%" data-pe="f:'+e.id+'" value="'+esc(x.f||'')+'"></div><div><small class="muted">'+(e.m?'Próxima ('+(e.m%12?e.m+' meses':e.m/12+(e.m===12?' año':' años'))+')':'Plazo')+'</small><input type="date" data-pe="p:'+e.id+'" value="'+esc(x.p||'')+'" style="min-width:0;width:100%'+(venc?';border-color:var(--int)':'')+'"></div></div>'+
+      '<input type="text" data-pe="n:'+e.id+'" value="'+esc(x.n||'')+'" placeholder="Observación o evidencia (opcional)" style="margin-top:6px">'+(venc?'<div class="pista" style="color:var(--int)">Plazo vencido.</div>':'')+'</div>'; }).join('');
+  if (p.ambito!=='centro' && areas.length) h += '<button class="btn ghost peligro" style="width:auto" data-x="pmquitar">Quitar el área '+esc(PRO.area)+'</button>';
+  return [h,''];
+}
+function guardarProt(d, msg){
+  return run('guardarProtocolo', cfg.centro, PRO.sel, d).then(function(r){ datos.prot = r; render(true); if (msg) toast(msg); }).catch(function(e){ toast(e.message); cargarProt(); });
+}
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x.split(':'), c = a[0];
+  if (!/^(tar|cot|pm)/.test(c)) return; e.preventDefault(); e.stopPropagation();
+  if (c==='tarir') return irTarifa('tarifa');
+  if (c==='tarsub'){ TAR.sub = a[1]; if (a[1]==='lista' && !TAR.cots) cargarTarifa(); return render(); }
+  if (c==='tarsrv') return abrirServicio(+a[1]);
+  if (c==='tarsub_up' || c==='tarsub_dn'){ var S = TAR.t.servicios, i = +a[1], j = c==='tarsub_up' ? i-1 : i+1; if (j<0 || j>=S.length) return; var x = S[i]; S[i] = S[j]; S[j] = x; return guardarServicios(); }
+  if (c==='tarimp'){ var f = $('archTar'); f.value = ''; return f.click(); }
+  if (c==='tarcond'){ var d = {titulo:$('tarTit').value, observaciones:$('tarObs').value, condicionesPago:$('tarPago').value, validezDias:$('tarVal').value, retencionAuto:$('tarRetAuto').checked, retencion:$('tarRet').value, mostrarPesos:$('tarPesos').checked};
+    busy(true,'Guardando…'); return run('guardarTarifario', d).then(function(t){ busy(false); TAR.t = t; render(true); toast('Condiciones guardadas.'); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (c==='tarpdf'){ abrirSheet(cabecera('Lista de precios en PDF')+'<p class="muted" style="margin-top:0">Con todos los servicios visibles, sus precios de elaboración y actualización, las condiciones y las observaciones.</p><label class="chk"><input type="checkbox" id="tpMail"> Enviar también a mi correo</label><div style="height:12px"></div><button class="btn" id="tpOk">'+ico('descargar')+'Generar PDF y Word</button>');
+    $('tpOk').onclick = function(){ var en = $('tpMail').checked; busy(true,'Generando el tarifario…'); run('emitirTarifario', {enviar:en}).then(function(r){ busy(false); mostrarDocs('Tarifario listo', r); var p = document.querySelector('#sheet p.muted:last-of-type'); if (p) p.textContent = 'Quedó guardado en Drive, en la carpeta "Tarifarios y cotizaciones".'+(r.enviadoA?' También se envió a '+r.enviadoA+'.':''); }).catch(function(er){ busy(false); toast(er.message); }); };
+    return; }
+  if (c==='cotnueva'){ nuevaCot(); return render(); }
+  if (c==='cotabrir'){ busy(true,'Abriendo…'); return run('obtenerCotizacion', a[1]).then(function(x){ busy(false); TAR.cot = x; TAR.sub = 'cot'; render(); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (c==='cotvolver'){ TAR.cot = null; TAR.sub = 'lista'; return render(); }
+  if (c==='cotagregar') return cotAgregar();
+  if (c==='cotlibre') return cotLibre();
+  if (c==='cotadd'){ var s = TAR.t.servicios[+a[1]], m = a[2]; TAR.cot.items.push({servicioId:s.id, nombre:s.nombre, detalle:s.detalle, unidad:s.unidad, modalidad:m, cantidad:1, precio:m==='act'?s.precioAct:s.precioNuevo}); cerrarSheet(); toast('Agregado: '+s.nombre); return render(true); }
+  if (c==='cotquitar'){ TAR.cot.items.splice(+a[1],1); return render(true); }
+  if (c==='cotguardar') return cotGuardar(false);
+  if (c==='cotpdf') return cotGuardar(true);
+  if (c==='cotdel'){ var id = TAR.cot.id; return run('eliminarCotizacion', id).then(function(){ TAR.cot = null; TAR.sub = 'lista'; TAR.cots = (TAR.cots||[]).filter(function(x){ return x.id!==id; }); render(); toast('Cotización eliminada.'); }).catch(function(er){ toast(er.message); }); }
+  if (c==='pmabrir'){ PRO.sel = a[1]; PRO.area = null; return render(); }
+  if (c==='pmvolver'){ PRO.sel = null; return render(); }
+  if (c==='pmaplica') return guardarProt({aplica:a[1]});
+  if (c==='pmarea'){ PRO.area = decodeURIComponent(a[1]); return render(true); }
+  if (c==='pmadd'){ var ar = decodeURIComponent(a[1]); PRO.area = ar; return guardarProt({agregarArea:ar}); }
+  if (c==='pmnueva'){ abrirSheet(cabecera('Nueva área')+lab('Nombre del área (lugar físico)')+'<input type="text" id="pnA" placeholder="Ej.: Bodega, Taller, Patio de carga"><div style="height:10px"></div><button class="btn" id="pnOk">Agregar</button>');
+    $('pnOk').onclick = function(){ var v = $('pnA').value.trim(); if (!v) return toast('Escribe el nombre.'); cerrarSheet(); PRO.area = v; guardarProt({agregarArea:v}); }; return; }
+  if (c==='pmquitar') return guardarProt({quitarArea:PRO.area}, 'Área quitada del protocolo.');
+  if (c==='pmpdf'){ abrirSheet(cabecera('Estado de los protocolos')+'<p class="muted" style="margin-top:0">PDF horizontal con los protocolos que aplican, por área y etapa, con fechas y observaciones.</p><label class="chk"><input type="checkbox" id="ppMail"> Enviar también a mi correo</label><div style="height:12px"></div><button class="btn" id="ppOk">'+ico('descargar')+'Generar PDF y Word</button>');
+    $('ppOk').onclick = function(){ var en = $('ppMail').checked; busy(true,'Generando…'); run('emitirEstadoProtocolos', cfg.centro, {enviar:en}).then(function(r){ busy(false); mostrarDocs('Estado de protocolos', r); }).catch(function(er){ busy(false); toast(er.message); }); }; return; }
+}, true);
+document.addEventListener('change', function(e){
+  var el = e.target; if (!el || !el.dataset) return;
+  if (el.id==='archTar' && el.files[0]) return tarImportar(el.files[0]);
+  if (el.id==='tarRetAuto'){ var r = $('tarRet'); if (r) r.disabled = el.checked; return; }
+  if (el.id==='cotCentro' && el.value){ busy(true,'Cargando datos…'); return run('datosClienteCot', el.value).then(function(d){ busy(false); TAR.cot.cliente = Object.assign({}, TAR.cot.cliente, d); TAR.cot.centro = d.centro; render(true); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (el.dataset.ct!=null) return cotSet(el.dataset.ct, el.value);
+  if (el.dataset.ci!=null){ var p = el.dataset.ci.split(':'), it = TAR.cot.items[+p[0]]; if (!it) return;
+    if (p[1]==='modalidad'){ it.modalidad = el.value; var s = (TAR.t.servicios||[]).filter(function(x){ return x.id===it.servicioId; })[0]; if (s && el.value!=='libre'){ var nv = el.value==='act' ? s.precioAct : s.precioNuevo; if (nv!=null) it.precio = nv; } return render(true); }
+    it[p[1]] = numIn(el.value); var tt = $('cotTot'); if (tt) tt.innerHTML = htmlTotCot(); return; }
+  if (el.dataset.pe!=null && PRO.sel){ var q = el.dataset.pe.split(':'), d = {id:q[1], area:PRO.area}; d[q[0]] = el.value;
+    if (q[0]==='f' && el.value){ var sel = document.querySelector('[data-pe="e:'+q[1]+'"]'); if (sel && sel.value==='pend'){ d.e = 'ok'; } }
+    return guardarProt({etapa:d}); }
+});
+document.addEventListener('input', function(e){ var el = e.target; if (el && el.id==='tarBus'){ var q = el.value.trim().toLowerCase();
+  document.querySelectorAll('[data-tcat]').forEach(function(g){ var n = 0; g.querySelectorAll('[data-tnom]').forEach(function(f){ var v = !q || f.dataset.tnom.indexOf(q)>=0; f.style.display = v ? '' : 'none'; if (v) n++; }); g.style.display = n ? '' : 'none'; }); return; } });
+document.addEventListener('input', function(e){ var el = e.target; if (el && el.dataset && el.dataset.ct!=null && TAR.cot && el.tagName!=='SELECT') cotSet(el.dataset.ct, el.value); });
+
+/* ======================= v38: tabla de valores, gestiones por servicio y levantamiento ======================= */
+var MOD_TXT = {ficha:'Ficha', personal:'Nómina', evaluar:'Evaluar puesto', matriz:'Matriz IPER', prot:'Protocolos', programa:'Programa', medidas:'Medidas', cal:'Calendario', mapa:'Mapa de riesgos',
+  emitir:'Emitir', insp:'Inspecciones', obs:'Observaciones', formatos:'Formatos', inv:'Investigaciones', indic:'Indicadores', comite:'Comité Paritario', biblio:'Biblioteca', emitidos:'Emitidos', importar:'Importar', inicio:'Inicio'};
+function chipModulo(mod, pref){ return mod && MOD_TXT[mod] ? '<button class="chip" style="padding:4px 10px;font-size:12px" data-x="'+pref+'ir:'+mod+'">'+esc(MOD_TXT[mod])+' '+ico('chev')+'</button>' : ''; }
+function abrirTablaRef(){
+  abrirSheet(cabecera('Cargar la tabla de valores 2026')+'<p class="muted" style="margin-top:0">Se agregan los servicios de la tabla referencial (documentos, Ley Karin, formatos, planes, asesorías y capacitaciones), convertidos de pesos a UF con la UF del día. Las capacitaciones quedan sin valor y ocultas en el PDF hasta que pongas tu precio.</p>'+
+    lab('Precio a usar del rango')+'<select id="trPre"><option value="min">Mínimo del rango</option><option value="medio" selected>Punto medio del rango</option><option value="max">Máximo del rango</option></select>'+
+    lab('Precio de actualización (% del precio de elaboración)', 'Solo en documentos y formatos que se actualizan. Puedes cambiarlo después.')+'<input type="text" inputmode="decimal" id="trPct" value="50">'+
+    ((TAR.t.servicios||[]).length?'<label class="chk"><input type="checkbox" id="trRep"> Reemplazar mis servicios actuales (si no, se agregan los que faltan)</label>':'')+
+    '<div style="height:12px"></div><button class="btn" id="trOk">Cargar la tabla</button>');
+  $('trOk').onclick = function(){ var d = {precio:$('trPre').value, pctAct:$('trPct').value, modo:$('trRep')&&$('trRep').checked?'reemplazar':'agregar'}; cerrarSheet(); busy(true,'Cargando la tabla…','Se convierten los valores a UF');
+    run('cargarTablaReferencia', d).then(function(t){ busy(false); TAR.t = t; render(); toast(t.agregados+' servicio(s) agregados con la UF de '+pesosTxt(t.ufUsada.valor)+'.', 6000); }).catch(function(e){ busy(false); toast(e.message, 7000); }); };
+}
+function abrirCalcAct(){
+  var cats = (TAR.t.servicios||[]).map(function(s){ return s.categoria; }).filter(function(v, i, a){ return v && a.indexOf(v)===i; });
+  abrirSheet(cabecera('Precios de actualización')+'<p class="muted" style="margin-top:0">Calcula el precio de actualización como un porcentaje del precio de elaboración.</p>'+
+    lab('Porcentaje')+'<input type="text" inputmode="decimal" id="caPct" value="50">'+lab('Servicios')+'<select id="caCat"><option value="">Todos los servicios con precio</option>'+cats.map(function(c){ return '<option>'+esc(c)+'</option>'; }).join('')+'</select>'+
+    '<label class="chk"><input type="checkbox" id="caVac" checked> Solo los que aún no tienen precio de actualización</label><div style="height:12px"></div><button class="btn" id="caOk">Calcular</button>');
+  $('caOk').onclick = function(){ var p = $('caPct').value, c = $('caCat').value, v = $('caVac').checked; cerrarSheet(); busy(true,'Calculando…');
+    run('calcularActualizacion', p, v, c).then(function(t){ busy(false); TAR.t = t; render(true); toast(t.cambiados+' precio(s) de actualización calculados.'); }).catch(function(e){ busy(false); toast(e.message); }); };
+}
+
+/* ---------- Servicios y levantamiento de la instalación ---------- */
+var SV = {sub:'lev', sel:null};
+function cargarServ(){ if (!online() || !cfg.centro) return; run('serviciosCentro', cfg.centro).then(function(r){ datos.serv = r; if (tab==='serv') render(true); }).catch(function(e){ datos.serv = {error:e.message}; if (tab==='serv') render(true); }); }
+var EST_LEV_COL = {ok:'ok', desact:'warn', falta:'crit', na:'neu', '':'neu'};
+function renderServ(){
+  if (!cfg.centro) return [sinCentro(),''];
+  var h = '<div class="cab"><div><h2>Servicios y levantamiento</h2><div class="muted">Qué tiene la empresa, qué le falta, qué cotizaste y el paso a paso de cada servicio dentro de la app.</div></div></div>';
+  if (!online()) return [h+sinConexionMsg(),''];
+  var D = datos.serv; if (!D) return [h+cargando(),'']; if (D.error) return [h+'<div class="empty">'+esc(D.error)+'</div>',''];
+  if (SV.sel){ var s = D.servicios.filter(function(x){ return x.id===SV.sel; })[0]; if (s) return renderServDetalle(s, D); SV.sel = null; }
+  h += '<div style="display:flex;gap:8px;margin:4px 0 14px">'+[['lev','Levantamiento'],['serv','Servicios ('+D.servicios.length+')']].map(function(s){ return '<button class="chip'+(SV.sub===s[0]?' on':'')+'" data-x="svsub:'+s[0]+'">'+s[1]+'</button>'; }).join('')+'</div>';
+  if (SV.sub==='serv'){
+    h += D.servicios.length ? '<div class="filas">'+D.servicios.map(function(s){ return '<div class="fila" data-x="svabrir:'+s.id+'" style="cursor:pointer"><span class="tx"><b>'+esc(s.nombre)+'</b><span class="m">'+(s.modalidad==='act'?'Actualización · ':'')+'Carpeta '+s.carpeta+': '+esc(D.carpetas[s.carpeta]||'')+' · '+s.hechos.length+' de '+s.pasos.length+' pasos</span>'+
+      '<span class="prog" style="margin-top:6px"><span class="pt"><i style="width:'+s.avance+'%"></i></span></span></span><span class="e"><span class="bdg '+(s.estado==='Terminado'?'ok':s.estado==='Pausado'?'neu':'warn')+' sm">'+esc(s.estado)+'</span></span></div>'; }).join('')+'</div>'
+      : '<div class="empty">Aún no hay servicios. Agrégalos aquí o, cuando una cotización quede Aceptada, créalos desde la cotización.</div>';
+    return [h, '<button class="btn" data-x="svagregar">'+ico('mas')+'Agregar servicio</button>'];
+  }
+  var grupos = {}; D.levantamiento.forEach(function(l){ (grupos[l.carpeta] = grupos[l.carpeta]||[]).push(l); });
+  var cuenta = {ok:0, desact:0, falta:0}; D.levantamiento.forEach(function(l){ if (cuenta[l.e]!=null) cuenta[l.e]++; });
+  h += '<div class="note">Marca cada documento: <b>Al día</b>, <b>Desactualizado</b>, <b>No tiene</b> o <b>No aplica</b>. Lo que falta se cotiza con tu precio de elaboración y lo desactualizado con tu precio de actualización. Van '+cuenta.ok+' al día, '+cuenta.desact+' desactualizados y '+cuenta.falta+' faltantes.</div>';
+  Object.keys(grupos).sort(function(a,b){ return a-b; }).forEach(function(c){
+    h += '<div class="sec-t">Carpeta '+c+' · '+esc(D.carpetas[c]||'')+'</div>'+grupos[c].map(function(l){
+      return '<div class="card" style="margin-bottom:8px;padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(l.nombre)+'</b>'+(l.e?'<span class="bdg '+EST_LEV_COL[l.e]+' sm">'+esc(D.estados[l.e])+'</span>':'')+'</div>'+
+        (l.senal?'<div class="pista" style="margin-top:4px">En la app: '+esc(l.senal)+'</div>':'')+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 6px">'+Object.keys(D.estados).map(function(k){ return '<button class="chip'+(l.e===k?' on':'')+'" style="padding:5px 10px;font-size:13px" data-x="svlev:'+l.id+':'+k+'">'+esc(D.estados[k])+'</button>'; }).join('')+'</div>'+
+        '<input type="text" data-lvn="'+l.id+'" value="'+esc(l.n)+'" placeholder="Nota (opcional)">'+
+        '<div class="muted" style="font-size:12.5px;margin-top:6px">'+(l.precio ? 'En tu tarifario: '+esc(l.precio.nombre)+' · elaboración '+uf2(l.precio.nuevo)+(l.precio.act!=null?' · actualización '+uf2(l.precio.act):'') : 'Sin servicio asociado en tu tarifario: se cotiza como servicio especial.')+'</div></div>';
+    }).join('');
+  });
+  return [h, '<button class="btn" data-x="svcotizar">'+ico('precio')+'Cotizar lo que falta</button>'];
+}
+function renderServDetalle(s, D){
+  var h = '<div class="cab"><div><button class="chip" data-x="svvolver">'+ico('atras')+'Servicios</button><h2 style="margin-top:10px">'+esc(s.nombre)+'</h2><div class="muted" style="font-size:13px">'+(s.modalidad==='act'?'Actualización · ':'')+'Carpeta '+s.carpeta+' del sistema de gestión: '+esc(D.carpetas[s.carpeta]||'')+'</div></div></div>';
+  h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px">'+['En curso','Pausado','Terminado'].map(function(e){ return '<button class="chip'+(s.estado===e?' on':'')+'" data-x="svestado:'+e+'">'+e+'</button>'; }).join('')+'</div>';
+  h += '<div class="sec-t">Paso a paso ('+s.hechos.length+' de '+s.pasos.length+')</div>'+s.pasos.map(function(p, i){ var ok = s.hechos.indexOf(i)>=0;
+    return '<div class="card" style="margin-bottom:8px;padding:12px 14px"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-svp="'+i+'"'+(ok?' checked':'')+' style="margin-top:3px;width:20px;height:20px;flex:none"><span style="'+(ok?'text-decoration:line-through;color:var(--muted)':'')+'">'+(i+1)+'. '+esc(p[0])+'</span></label>'+
+      '<div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap">'+chipModulo(p[1],'sv')+'<input type="text" data-svn="'+i+'" value="'+esc((s.notas||{})[i]||'')+'" placeholder="Nota o evidencia" style="flex:1;min-width:160px;margin:0"></div></div>'; }).join('');
+  h += '<button class="btn ghost peligro" style="width:auto;margin-top:6px" data-x="svquitar">Quitar este servicio</button>';
+  return [h,''];
+}
+function guardarServ(d, msg){ return run('guardarServicioCentro', cfg.centro, d).then(function(r){ datos.serv = r; render(true); if (msg) toast(msg); }).catch(function(e){ toast(e.message); cargarServ(); }); }
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x.split(':'), c = a[0];
+  if (!/^(sv|tartabla|taract|cotgest|pmir)/.test(c)) return; e.preventDefault(); e.stopPropagation();
+  if (c==='tartabla') return abrirTablaRef();
+  if (c==='taract') return abrirCalcAct();
+  if (c==='cotgest'){ busy(true,'Creando las gestiones…'); return run('gestionesDesdeCotizacion', TAR.cot.id).then(function(r){ busy(false);
+      toast(r.creadas+' gestión(es) creadas en la instalación'+(r.sinGestion?'; '+r.sinGestion+' ítem(s) sin gestión asociada':'')+'.', 6000);
+      if (cfg.centro===r.centro){ datos.serv = null; SV.sub = 'serv'; } }).catch(function(er){ busy(false); toast(er.message, 7000); }); }
+  if (c==='pmir' || c==='svir'){ cerrarSheet(); return irModulo(a[1]); }
+  if (c==='svsub'){ SV.sub = a[1]; return render(); }
+  if (c==='svabrir'){ SV.sel = a[1]; return render(); }
+  if (c==='svvolver'){ SV.sel = null; return render(); }
+  if (c==='svlev') return run('guardarLevantamiento', cfg.centro, a[1], a[2]).then(function(r){ datos.serv = r; render(true); }).catch(function(er){ toast(er.message); });
+  if (c==='svestado') return guardarServ({id:SV.sel, estado:a[1]});
+  if (c==='svquitar'){ var id = SV.sel; SV.sel = null; return guardarServ({id:id, quitar:true}, 'Servicio quitado.'); }
+  if (c==='svagregar'){ var D = datos.serv;
+    abrirSheet(cabecera('Agregar servicio')+'<p class="muted" style="margin-top:0">Elige la gestión. Cada una trae su paso a paso y te lleva al módulo de la app donde se hace.</p>'+
+      lab('Gestión')+'<select id="saG">'+D.catalogo.map(function(g){ return '<option value="'+g.id+'">'+esc(g.nombre)+'</option>'; }).join('')+'</select>'+
+      lab('Nombre (opcional)')+'<input type="text" id="saN" placeholder="Ej.: Reglamento interno 2027">'+lab('Modalidad')+'<select id="saM"><option value="nuevo">Elaboración</option><option value="act">Actualización</option></select>'+
+      '<div style="height:12px"></div><button class="btn" id="saOk">Agregar</button>');
+    $('saOk').onclick = function(){ var d = {gestion:$('saG').value, nombre:$('saN').value.trim(), modalidad:$('saM').value}; cerrarSheet(); SV.sub = 'serv'; guardarServ({agregar:d}, 'Servicio agregado.'); };
+    return; }
+  if (c==='svcotizar'){ busy(true,'Preparando la cotización…'); return run('cotizarBrechas', cfg.centro).then(function(cot){ busy(false);
+      return run('obtenerTarifario').then(function(t){ TAR.t = t; TAR.cot = cot; TAR.sub = 'cot'; irA('tarifa'); if ((cot.sinPrecio||[]).length) toast('Sin precio en tu tarifario: '+cot.sinPrecio.join(', ')+'. Completa su valor.', 8000); }); })
+    .catch(function(er){ busy(false); toast(er.message, 7000); }); }
+}, true);
+document.addEventListener('change', function(e){
+  var el = e.target; if (!el || !el.dataset) return;
+  if (el.dataset.lvn!=null) return run('guardarLevantamiento', cfg.centro, el.dataset.lvn, undefined, el.value).then(function(r){ datos.serv = r; }).catch(function(er){ toast(er.message); });
+  if (el.dataset.svp!=null) return guardarServ({id:SV.sel, paso:+el.dataset.svp, hecho:el.checked});
+  if (el.dataset.svn!=null) return guardarServ({id:SV.sel, pasoNota:+el.dataset.svn, nota:el.value});
+  if (el.dataset.pps!=null && PRO.sel){ var q = el.dataset.pps.split(':'); return guardarProt({etapa:{id:q[0], area:PRO.area, paso:+q[1], hecho:el.checked}}); }
+});
+
 /* ======================= v30: menú lateral por módulos ======================= */
 var MENU = [
-  ['Inicio', [['resumen','inicio','Resumen y avance'], ['importar','subir','Importar mis archivos']]],
+  ['Inicio', [['resumen','inicio','Resumen y avance'], ['serv','maletin','Servicios y levantamiento'], ['importar','subir','Importar mis archivos']]],
   ['1. Datos base', [['ficha','edificio','Ficha de la instalación'], ['personal','personas','Nómina de personas'], ['equipo','comite','Equipo de la instalación']]],
-  ['2. Identificar y evaluar', [['evaluar','evaluar','Evaluar puesto'], ['matriz','matriz','Matriz IPER']]],
+  ['2. Identificar y evaluar', [['evaluar','evaluar','Evaluar puesto'], ['matriz','matriz','Matriz IPER'], ['prot','escudo','Protocolos MINSAL']]],
   ['3. Planificar', [['programa','programa','Programa de trabajo'], ['medidas','medidas','Medidas y plazos'], ['cal','reloj','Calendario de vencimientos'], ['mapa','mapa','Mapa de riesgos']]],
   ['4. Informar y capacitar', [['emitir','emitir','IRL, reglamento, PTS y EPP']]],
   ['5. Controlar en terreno', [['insp','inspeccion','Inspecciones'], ['obs','ojo','Observaciones de conducta'], ['formatos','docs','Formatos del cliente']]],
   ['6. Accidentes y enfermedades', [['inv','accidente','Investigaciones'], ['indic','indicadores','Indicadores']]],
   ['7. Participación', [['comite','comite','Comité Paritario y actas']]],
-  ['Archivo', [['biblio','docs','Biblioteca'], ['emitidos','docs','Documentos emitidos'], ['hist','historial','Historial de cambios']]]
+  ['Archivo', [['biblio','docs','Biblioteca'], ['emitidos','docs','Documentos emitidos'], ['hist','historial','Historial de cambios'], ['cotizar','precio','Cotizar a esta empresa']]]
 ];
 function modActivo(){
   if (tab==='inicio') return 'resumen'; if (tab==='evaluar') return 'evaluar'; if (tab==='matriz') return 'matriz';
@@ -6472,6 +7014,7 @@ function pintarMenu(){
       var n = it[0]==='medidas' && venc ? '<span class="sd-n">'+venc+'</span>' : '';
       return '<button class="sd-it'+(act===it[0]?' on':'')+'" data-mod="'+it[0]+'"'+(act===it[0]?' aria-current="page"':'')+'>'+ico(it[1])+'<span>'+it[2]+'</span>'+n+'</button>'; }).join(''); }).join('')+
     '<div class="sd-pie"><button class="sd-it" data-mod="instalaciones">'+ico('carpeta')+'<span>Mis instalaciones</span></button>'+
+    '<button class="sd-it" data-mod="tarifa">'+ico('precio')+'<span>Tarifario y cotizaciones</span></button>'+
     '<button class="sd-it" data-mod="criterios">'+ico('info')+'<span>Criterios de valoración</span></button>'+
     '<button class="sd-it" data-mod="ajustes">'+ico('ajustes')+'<span>Cuenta y ajustes</span></button>'+
     (esPropietario()?'<button class="sd-it" data-mod="admin">'+ico('escudo')+'<span>Administración</span></button>':'')+'</div></div>';
@@ -6484,8 +7027,13 @@ function irModulo(k){
   if (k==='criterios'){ abrirCriterios(); return; }
   if (k==='ajustes'){ irA('ajustes'); return; }
   if (k==='admin'){ irA('admin'); return; }
+  if (k==='tarifa'){ irTarifa('tarifa'); return; }
   if (k==='ficha'){ abrirCentro(cfg.centro); return; }
   if (k==='resumen') return irA('inicio');
+  if (k==='cotizar') return abrirCotizacionCentro();
+  if (k==='prot') return irA('prot');
+  if (k==='serv') return irA('serv');
+  if (k==='inicio') return irA('inicio');
   if (k==='evaluar' || k==='matriz' || k==='personal' || k==='emitir' || k==='emitidos' || k==='inv' || k==='mapa' || k==='indic' || k==='hist' || k==='comite' || k==='importar' || k==='biblio' || k==='formatos' || k==='equipo' || k==='cal') return irA(k);
   subMed = {programa:'programa', medidas:'medidas', insp:'insp', obs:'obs'}[k] || 'medidas';
   irA('medidas');
@@ -7193,7 +7741,7 @@ document.addEventListener('click', function(e){
   if (d.acv){ ACC.vista = d.acv; render(); return; }
   if (/^ac[A-Z]/.test(b.id)){ e.preventDefault(); accionAcceso(b.id); return; }
   if (d.verclave){ var ic = $(d.verclave); ic.type = ic.type==='password'?'text':'password'; b.textContent = ic.type==='password'?'Mostrar':'Ocultar'; return; }
-  if (b.id==='btnPerfil'){ abrirPerfil(); return; } if (b.id==='btnCorreos'){ abrirCorreos(); return; } if (b.id==='btnClaveIA'){ abrirClaveGemini(); return; }
+  if (b.id==='btnPerfil'){ abrirPerfil(); return; } if (b.id==='btnTarifa'){ irTarifa('tarifa'); return; } if (b.id==='btnCorreos'){ abrirCorreos(); return; } if (b.id==='btnClaveIA'){ abrirClaveGemini(); return; }
   if (b.id==='btnCambiarClave'){ abrirCambiarClave(); return; } if (b.id==='btnBorrarCuenta'){ confirmarEliminarCuenta(); return; } if (b.id==='btnSalir2'){ cerrarSesion(); return; }
   if (d.ficha!=null){ abrirFichaPuesto(d.ficha); return; }
   if (d.docs){ abrirDocumentos([d.docs]); return; }
@@ -7478,6 +8026,10 @@ var Demo = (function(){
     revisarDocumentos: function(c, ids, mods){ return {empresa:[], personas:(ids||[]).map(function(i){ return {id:i, nombre:'', puesto:'', bloqueos:[], avisos:[]}; }), listas:(ids||[]).length}; },
     listarDocumentos: function(){ return []; },
     listarInvestigaciones: function(){ return []; },
+    obtenerTarifario: function(){ return {titulo:'Tarifario de servicios', servicios:[{id:'d1', categoria:'Documentos D.S. N° 44', nombre:'Matriz IPER', unidad:'por instalación', precioNuevo:6, precioAct:3, activo:true}], categorias:['Asesoría','Documentos D.S. N° 44','Capacitaciones','Otros'], observaciones:'', validezDias:30, retencion:15.25, retencionAuto:true, mostrarPesos:false, uf:null}; },
+    guardarTarifario: function(d){ throw new Error('En la demostración no se guardan cambios del tarifario.'); },
+    listarCotizaciones: function(){ return []; },
+    protocolosMinsal: function(){ throw new Error('Los protocolos MINSAL se usan con tu cuenta.'); },
     listarPlantillas: function(){ return []; }, equipoCentro: function(){ return {dueno:true, miembros:[], roles:{revisar:'Solo revisar', editar:'Editar', aprobar:'Editar y aprobar'}}; }, vencimientos: function(){ return []; },
     invitarEquipo: function(){ throw new Error('DEMO:Dar acceso a otra persona'); }, registrarAccidenteRapido: function(){ throw new Error('DEMO:Registrar accidentes'); },
     buscarGlobal: function(q){ return []; },
