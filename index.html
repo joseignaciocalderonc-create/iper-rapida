@@ -1923,7 +1923,7 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '42.0';
+var VERSION_APP = '43.1';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -2066,7 +2066,7 @@ var cfg = Object.assign({empresa:'', centro:'', respEjec:'', respSeg:'', aprobad
 var SRV = {catalogo:[], listas:{}, avisosActivos:false, version:0, usuario:null, logo:'', centros:[]};
 var CATMAP = {};
 var tab = 'centros', paso = 1, tabPrev = 'centros', filtroCentros = '', verCumplOk = false;
-var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa','indic','hist','comite','importar','biblio','formatos','equipo','cal','prot','serv'];
+var TABS_CENTRO = ['inicio','evaluar','matriz','medidas','personal','emitir','emitidos','inv','mapa','indic','hist','comite','importar','biblio','formatos','equipo','cal','prot','serv','karin'];
 var borradores = cargarBorradores();
 var cur = null;
 var datos = {tareas:null, medidas:null, panel:null, usuarios:null, cumpl:null, personal:null, programa:null, insp:null};
@@ -2558,7 +2558,7 @@ function render(keepScroll){
   document.body.classList.toggle('con-nav', enCentro);
   document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===tab); });
   $('btnAjustes').classList.toggle('on', tab==='ajustes');
-  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='importar'?renderImportar():tab==='biblio'?renderBiblio():tab==='formatos'?renderFormatos():tab==='equipo'?renderEquipo():tab==='cal'?renderCal():tab==='prot'?renderProt():tab==='serv'?renderServ():tab==='tarifa'?renderTarifa():tab==='admin'?renderAdmin():[renderAjustes(),''];
+  var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='importar'?renderImportar():tab==='biblio'?renderBiblio():tab==='formatos'?renderFormatos():tab==='equipo'?renderEquipo():tab==='cal'?renderCal():tab==='prot'?renderProt():tab==='karin'?renderKarin():tab==='serv'?renderServ():tab==='tarifa'?renderTarifa():tab==='admin'?renderAdmin():[renderAjustes(),''];
   $('app').innerHTML = (enDemo() && tab!=='acceso' ? bannerDemo() : '') + r[0];
   $('barIn').innerHTML = r[1]; $('bar').classList.toggle('hidden', !r[1]);
   pintarCabecera(); pintarMenu();
@@ -2598,7 +2598,7 @@ function irA(t){
   if (t==='admin'){ datos.admin = null; run('adminCuentas').then(function(r){ datos.admin = r; if (tab==='admin') render(true); }).catch(function(e){ toast(e.message); }); }
   if (t==='evaluar' && !cur){ var l = listaBorradores().filter(enEsteCentro); if (l.length) { abrirBorrador(l[0].bid); return; } nuevaEvaluacion(); return; }
   tab=t;
-  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='indic') cargarIndic(); if (t==='biblio') cargarBiblio(); if (t==='formatos' && !FMT) cargarFormatos(); if (t==='equipo') cargarEquipo(); if (t==='cal') cargarCal(); if (t==='prot'){ datos.prot = null; cargarProt(); } if (t==='serv'){ datos.serv = null; cargarServ(); } if (t==='tarifa' && !TAR.t) cargarTarifa(); if (t==='importar' && IMP && IMP.paso===3) IMP = null; if (t==='comite' && !ACTA) cargarComite(); if (t==='hist' && cfg.centro && online()){ datos.hist = null; run('listarHistorial', cfg.centro).then(function(r){ datos.hist = r; if (tab==='hist') render(true); }).catch(function(e){ datos.hist = []; toast(e.message); }); } if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
+  if (t==='matriz') cargar('tareas'); if (t==='medidas'){ cargar('medidas'); if (subMed==='programa') cargar('programa'); if (subMed==='insp') cargar('insp'); } if (t==='inicio'){ cargar('panel'); cargar('cumpl'); cargar('medidas'); } if (t==='personal' || t==='emitir') cargar('personal'); if (t==='emitidos') cargar('docs'); if (t==='mapa' && !MAPA) cargar('mapas'); if (t==='indic') cargarIndic(); if (t==='biblio') cargarBiblio(); if (t==='formatos' && !FMT) cargarFormatos(); if (t==='equipo') cargarEquipo(); if (t==='cal') cargarCal(); if (t==='karin'){ datos.karin = null; cargarKarin(); } if (t==='prot'){ datos.prot = null; cargarProt(); } if (t==='serv'){ datos.serv = null; cargarServ(); } if (t==='tarifa' && !TAR.t) cargarTarifa(); if (t==='importar' && IMP && IMP.paso===3) IMP = null; if (t==='comite' && !ACTA) cargarComite(); if (t==='hist' && cfg.centro && online()){ datos.hist = null; run('listarHistorial', cfg.centro).then(function(r){ datos.hist = r; if (tab==='hist') render(true); }).catch(function(e){ datos.hist = []; toast(e.message); }); } if (t==='inv'){ if (!INV) cargar('inv'); if (!datos.personal) cargar('personal'); }
   if (t==='ajustes' && puede('admin') && modo()!=='gas' && !(SRV.usuario && SRV.usuario.tipo==='cuenta')) cargarUsuarios();
   render();
 }
@@ -2657,7 +2657,7 @@ function renderCentros(){
         (enCurso?'<span class="st st-Revisada">'+enCurso+' en curso</span>':'')+'<span class="chev">'+ico('chev')+'</span></button>';
     }).join('')+'</div>';
   }).join('') || '<div class="empty">Ninguna instalación coincide con la búsqueda.</div>';
-  h += '<p class="muted" style="text-align:center;font-size:12px;margin-top:18px">Versión de la app: '+VERSION_APP+'</p>';
+  h += avisoServidor() + '<p class="muted" style="text-align:center;font-size:12px;margin-top:18px">Versión de la app: '+VERSION_APP+(SRV.version?' · servidor: '+SRV.version:'')+'</p>';
   return [h, puedeCrearCentro() ? '<button class="btn sec" id="btnNuevoCentro">'+ico('mas')+'Registrar instalación</button>' : ''];
 }
 
@@ -5073,6 +5073,12 @@ function validarVariasOk(){
     return run('listarTareas', cfg.centro).then(function(d){ datos.tareas = d; render(true); if (!r.faltan) setTimeout(abrirAutorizacion, 400); });
   }).catch(function(e){ busy(false); toast(e.message, 6000); });
 }
+/** v42.1: avisa si el servidor (Apps Script) quedó en una versión anterior a la app. */
+function avisoServidor(){
+  if (modo()==='demo' || !SRV.version) return '';
+  var app = parseInt(VERSION_APP,10); if (SRV.version >= app) return '';
+  return '<div class="note aviso" style="margin:12px 0"><b>Falta actualizar el servidor.</b> La app está en la versión '+parseInt(VERSION_APP,10)+' y tu Apps Script en la '+SRV.version+'. Reemplaza los archivos .gs y publica: Implementar → Gestionar implementaciones → lápiz → Versión: <b>Nueva versión</b> → Implementar. Sin eso no aparecen las novedades.</div>';
+}
 function tarjetaAutorizacion(L){
   var ci = centroInfo(cfg.centro), a = ci && ci.autorizacion;
   var faltan = (L||[]).filter(function(t){ return t.estado!=='Validada'; }).length;
@@ -5730,7 +5736,7 @@ function manejarMapa(c, a){
 }
 
 /* ======================= v34: confianza, terreno y gestión ======================= */
-var V34 = '42';
+var V34 = '43';
 /* ---------- Cola de envíos sin señal ---------- */
 var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
 function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
@@ -5823,6 +5829,7 @@ var OPCIONES = [
   ['equipo','Equipo de la instalación','Compartir con otras personas expertas','comite','equipo compartir invitar colaborador roles acceso',1],
   ['evaluar','Evaluar puesto','Evaluación con IA desde texto o foto','evaluar','evaluar evaluacion puesto tarea foto analisis ia',1],
   ['matriz','Matriz IPER','Peligros, riesgos y medidas','matriz','matriz iper miper peligros riesgos evaluacion de riesgos',1],
+  ['karin','Ley Karin','Protocolo, procedimiento de investigación y política','escudo','ley karin 21643 acoso sexual laboral violencia protocolo procedimiento investigacion denuncia politica',1],
   ['prot','Protocolos MINSAL','Por etapa, área y paso a paso','escudo','protocolos minsal prexor ruido planesi silice tmert mmc tme psicosocial ceal uv radiacion plaguicidas hipobaria altitud citostaticos metales',1],
   ['programa','Programa de trabajo','Actividades, plazos y responsables','programa','programa plan anual actividades cronograma',1],
   ['medidas','Medidas y plazos','Seguimiento de medidas','medidas','medidas acciones correctivas seguimiento plazos',1],
@@ -6094,6 +6101,7 @@ function bloqueAjustes34(){
 
 /* ---------- Aviso de novedades (una vez por versión) ---------- */
 var NOVEDADES = [
+  ['Ley Karin','Menú → 2. Identificar y evaluar → Ley Karin: protocolo y procedimiento compaginados (portada con registro de revisiones, índice con páginas, encabezado en cada hoja y anexos) y la política en una hoja, adaptados a cada empresa.'],
   ['Precios según la empresa','En el Tarifario → "Criterio de precios por empresa": porcentajes por tamaño (micro, pequeña, mediana, grande) y complejidad (baja, normal, alta). En cada cotización eliges el perfil (la app lo sugiere) y los precios se ajustan solos.'],
   ['Pago 40% y 60%','Las cotizaciones muestran el pago inicial al aceptar y el saldo contra entrega de la documentación, con el monto bruto y líquido de cada boleta.'],
   ['Validar todas juntas','En la Matriz IPER, "Validar tareas" muestra todas las tareas sin validar, por proceso. Marca las revisadas y valídalas de una vez; al terminar se abre la firma de autorización. Las que tienen observaciones quedan sin marcar.'],
@@ -6689,6 +6697,7 @@ function renderTarifa(){
   if (!online()) return [h+sinConexionMsg(),''];
   var T = TAR.t; if (!T) return [h+cargando(),'']; if (T.error) return [h+'<div class="empty">'+esc(T.error)+'</div>',''];
   if (TAR.sub==='cot' && TAR.cot) return renderCotEditor();
+  h += avisoServidor();
   h += '<div style="display:flex;gap:8px;margin:4px 0 14px">'+[['tarifa','Tarifario'],['lista','Cotizaciones']].map(function(s){ return '<button class="chip'+((TAR.sub==='lista')===(s[0]==='lista')?' on':'')+'" data-x="tarsub:'+s[0]+'">'+s[1]+'</button>'; }).join('')+'</div>';
   if (TAR.sub==='lista') return renderCotLista(h);
   var S = T.servicios||[], cats = [], por = {};
@@ -6911,6 +6920,81 @@ function cotGuardar(pdf){
 
 /* ---------- Protocolos MINSAL por etapa y área ---------- */
 var PRO = {sel:null, area:null};
+/* ---------- v43: Ley Karin (protocolo, procedimiento y política adaptados a la empresa) ---------- */
+function cargarKarin(){ if (!online() || !cfg.centro) return; run('obtenerKarin', cfg.centro).then(function(r){ datos.karin = r; if (tab==='karin') render(true); }).catch(function(e){ datos.karin = {error:e.message}; if (tab==='karin') render(true); }); }
+function renderKarin(){
+  if (!cfg.centro) return [sinCentro(),''];
+  if (!online()) return [sinConexionMsg(),''];
+  var h = '<div class="cab"><div><h2>Ley Karin</h2><div class="muted">Protocolo de prevención, procedimiento de investigación y sanción, y política, adaptados a esta empresa (Ley N° 21.643).</div></div></div>';
+  var R = datos.karin; if (!R) return [h+cargando(),'']; if (R.error) return [h+'<div class="note aviso">'+esc(R.error)+'</div>',''];
+  var K = R.datos, E = R.empresa, rc = K.receptor||{}, ed = puede('evaluador');
+  var inp = function(id, v, ph, tipo){ return '<input type="'+(tipo||'text')+'" id="'+id+'" value="'+esc(v==null?'':v)+'" placeholder="'+esc(ph||'')+'"'+(ed?'':' disabled')+'>'; };
+  var chk = function(id, v, t){ return '<label class="chk"><input type="checkbox" id="'+id+'"'+(v?' checked':'')+(ed?'':' disabled')+'> '+t+'</label>'; };
+  var filasP = function(pref, l){ var L = (l||[]).length ? l : [{nombre:'',cargo:''}]; return '<div id="'+pref+'L">'+L.map(function(p){ return '<div class="grid2 kr-p" style="margin-bottom:6px" data-kp="'+pref+'"><div><input type="text" class="krN" value="'+esc(p.nombre||'')+'" placeholder="Nombre"></div><div><input type="text" class="krC" value="'+esc(p.cargo||'')+'" placeholder="Cargo"></div></div>'; }).join('')+'</div>'+(ed?'<button class="chip" data-x="kradd:'+pref+'">'+ico('mas')+'Agregar persona</button>':''); };
+  if ((R.faltan||[]).length) h += '<div class="note aviso" style="margin-bottom:10px">Faltan datos de la ficha (saldrán en blanco): '+R.faltan.map(esc).join(', ')+'. <button class="chip" data-mod="ficha">Completar ficha</button></div>';
+  var docs = K.docs||{}, nd = ['protocolo','procedimiento','politica'].filter(function(d){ return docs[d]; });
+  if (nd.length) h += '<div class="card"><h3 style="margin-top:0">Documentos emitidos</h3><div class="list">'+nd.map(function(d){ var x = docs[d]; return '<a class="li" href="'+esc(x.pdf)+'" target="_blank" rel="noopener"><span class="fi">'+ico('docs')+'</span><span class="tx"><b>'+esc({protocolo:'Protocolo de prevención',procedimiento:'Procedimiento de investigación',politica:'Política de prevención'}[d])+'</b><span>'+esc((x.codigo||'')+' · '+fIso(x.fecha))+(x.word?' · también en Word':'')+'</span></span></a>'; }).join('')+'</div>'+
+    '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Imprime, firma a mano y sube los firmados a la Biblioteca. Si cambian los datos, genera una nueva edición.</p></div>';
+  h += '<div class="card"><h3 style="margin-top:0">Empresa</h3><p class="muted" style="margin-top:0">'+esc([E.razonSocial, E.rut, E.instalacion].filter(String).join(' · '))+'<br>'+K.dotacion+' persona(s) trabajadora(s) · Comité Paritario: '+(K.cphs?'sí (25 o más)':'no obligatorio')+(E.organismo?' · '+esc(E.organismo):'')+(E.mandante?'<br>Contratista de: '+esc(E.mandante):'')+'</p>'+
+    chk('krSind', K.sindicato, 'Tiene sindicato (agrega sus derechos y obligaciones al procedimiento)')+chk('krTer', K.terceros, 'Atiende público, clientes o usuarios (refuerza la violencia de terceros)')+'</div>';
+  h += '<div class="card"><h3 style="margin-top:0">Recepción de denuncias</h3><p class="muted" style="margin-top:0">Quien recibe las denuncias y orienta a las personas denunciantes. Obligatorio.</p>'+
+    '<div class="grid2"><div>'+lab('Nombre')+inp('krRN', rc.nombre, 'Nombre')+'</div><div>'+lab('Cargo')+inp('krRC', rc.cargo, 'Cargo')+'</div></div>'+
+    '<div class="grid2"><div>'+lab('Área')+inp('krRA', rc.area, 'Área')+'</div><div>'+lab('Correo')+inp('krRE', rc.correo, 'correo@empresa.cl', 'email')+'</div></div>'+lab('Teléfono (opcional)')+inp('krRT', rc.telefono, '')+
+    lab('Investigación interna')+'<select id="krInv"'+(ed?'':' disabled')+'><option value="comision"'+(K.investiga!=='persona'?' selected':'')+'>Comisión investigadora</option><option value="persona"'+(K.investiga==='persona'?' selected':'')+'>Una persona investigadora</option></select>'+
+    lab('Comisión integrada por', 'Cargos o áreas, sin nombres: se designa en cada caso.')+inp('krInvT', K.investigaTxt, 'Áreas o cargos')+'</div>';
+  h += '<div class="card"><h3 style="margin-top:0">Comité de aplicación CEAL-SM</h3>'+filasP('comite', K.comite)+'<h3>Responsables de difusión y capacitación</h3>'+filasP('difusionResp', K.difusionResp)+'</div>';
+  var base = R.factoresBase||[], sel = K.factores||[], otros = sel.filter(function(f){ return base.indexOf(f)<0; });
+  h += '<div class="card"><h3 style="margin-top:0">Factores de riesgo identificados</h3><p class="muted" style="margin-top:0">Según el CEAL-SM, las denuncias, licencias y conflictos de la empresa. Marca los que aplican.</p>'+
+    base.map(function(f, i){ return '<label class="chk"><input type="checkbox" class="krF" value="'+i+'"'+(sel.indexOf(f)>=0?' checked':'')+(ed?'':' disabled')+'> '+esc(f)+'</label>'; }).join('')+
+    lab('Otros factores (uno por línea)')+'<textarea id="krFO" rows="3"'+(ed?'':' disabled')+'>'+esc(otros.concat(K.factoresOtros?[K.factoresOtros]:[]).join('\n'))+'</textarea></div>';
+  h += '<div class="card"><h3 style="margin-top:0">Medidas de prevención</h3>'+lab('Una medida por línea')+'<textarea id="krM" rows="6"'+(ed?'':' disabled')+'>'+esc((K.medidas||[]).join('\n'))+'</textarea>'+
+    lab('Fecha de cierre del seguimiento')+inp('krCi', K.cierre, '', 'date')+'</div>';
+  var df = K.difusion||{};
+  h += '<div class="card"><h3 style="margin-top:0">Difusión</h3>'+chk('krDc', df.correo, 'Correo electrónico')+chk('krDm', df.mural, 'Diario mural')+chk('krDw', df.whatsapp, 'Grupos de WhatsApp')+chk('krDk', df.capacitacion, 'Capacitaciones')+chk('krDi', df.web, 'Sitio web o intranet')+chk('krDn', df.ingreso, 'Entrega al firmar el contrato')+'</div>';
+  h += '<div class="card"><h3 style="margin-top:0">Política</h3>'+lab('Visión')+'<textarea id="krVi" rows="3"'+(ed?'':' disabled')+'>'+esc(K.vision||'')+'</textarea>'+lab('Misión')+'<textarea id="krMi" rows="4"'+(ed?'':' disabled')+'>'+esc(K.mision||'')+'</textarea>'+
+    '<div class="grid2"><div>'+lab('Firma: nombre')+inp('krFN', K.firmaNombre, 'Nombre')+'</div><div>'+lab('Firma: cargo')+inp('krFC', K.firmaCargo, 'Cargo')+'</div></div>'+lab('Ciudad')+inp('krCiu', K.ciudad, 'Ciudad')+'</div>';
+  h += '<div class="card"><h3 style="margin-top:0">Control del documento</h3><div class="grid2"><div>'+lab('Inicio de vigencia')+inp('krVg', K.vigencia, '', 'date')+'</div><div>'+lab('Edición')+inp('krEd', K.edicion, '1', 'number')+'</div></div>'+
+    '<div class="grid2"><div>'+lab('N° de copias')+inp('krCo', K.copias||1, '1', 'number')+'</div><div>'+lab('Destinatario')+inp('krDe', K.destinatario, 'Interno, contratistas…')+'</div></div>'+lab('Cambios respecto a la edición anterior', 'Solo desde la segunda edición. Sale en la portada.')+inp('krCa', K.cambios, 'Qué se modificó')+lab('Elaborado por (cargo o área)')+inp('krEl', K.elaborado, 'Área')+lab('Revisado por (cargo)')+inp('krRv', K.revisado, 'Cargo')+lab('Aprobado por (cargo)')+inp('krAp', K.aprobado, 'Cargo')+
+    '<p class="muted" style="font-size:12.5px">Las firmas van a mano. Los nombres y correos solo van al documento: no se envían a la IA.</p></div>';
+  return [h, ed ? '<div style="display:flex;gap:8px"><button class="btn sec" data-x="krguardar">Guardar</button><button class="btn" data-x="krgen">'+ico('descargar')+'Generar documentos</button></div>' : ''];
+}
+function karinLeer(){
+  var v = function(id){ var e = $(id); return e ? e.value : undefined; }, c = function(id){ var e = $(id); return e ? e.checked : undefined; };
+  var pers = function(pref){ return [].slice.call(document.querySelectorAll('[data-kp="'+pref+'"]')).map(function(r){ return {nombre:r.querySelector('.krN').value, cargo:r.querySelector('.krC').value}; }); };
+  var base = (datos.karin||{}).factoresBase||[], f = [].slice.call(document.querySelectorAll('.krF')).filter(function(x){ return x.checked; }).map(function(x){ return base[+x.value]; });
+  f = f.concat(String(v('krFO')||'').split(/\n+/).map(function(x){ return x.trim(); }).filter(String));
+  return {sindicato:c('krSind'), terceros:c('krTer'), receptor:{nombre:v('krRN'), cargo:v('krRC'), area:v('krRA'), correo:v('krRE'), telefono:v('krRT')}, investiga:v('krInv'), investigaTxt:v('krInvT'),
+    comite:pers('comite'), difusionResp:pers('difusionResp'), factores:f, factoresOtros:'', medidas:String(v('krM')||'').split(/\n+/).map(function(x){ return x.trim(); }).filter(String), cierre:v('krCi'),
+    difusion:{correo:c('krDc'), mural:c('krDm'), whatsapp:c('krDw'), capacitacion:c('krDk'), web:c('krDi'), ingreso:c('krDn')}, vision:v('krVi'), mision:v('krMi'), firmaNombre:v('krFN'), firmaCargo:v('krFC'), ciudad:v('krCiu'),
+    vigencia:v('krVg'), edicion:v('krEd'), copias:v('krCo'), destinatario:v('krDe'), cambios:v('krCa'), elaborado:v('krEl'), revisado:v('krRv'), aprobado:v('krAp')};
+}
+function karinGuardar(silencio){
+  var d = karinLeer(); if (d.receptor.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.receptor.correo.trim())) { toast('Revisa el correo de quien recibe las denuncias.'); return Promise.reject(new Error('correo')); }
+  busy(true,'Guardando…');
+  return run('guardarKarin', cfg.centro, d).then(function(r){ busy(false); datos.karin = r; if (!silencio){ render(true); toast('Datos de Ley Karin guardados.'); } return r; }).catch(function(e){ busy(false); toast(e.message); throw e; });
+}
+function karinGenerar(){
+  var d = karinLeer(); if (!String(d.receptor.nombre||'').trim() && !String(d.receptor.cargo||'').trim()) return toast('Indica quién recibe las denuncias (nombre o cargo).', 5000);
+  karinGuardar(true).then(function(){
+    abrirSheet(cabecera('Generar documentos de Ley Karin')+'<p class="muted" style="margin-top:0">PDF para firmar a mano y Word para editar. Quedan en Drive, en la carpeta "Ley Karin" de la instalación.</p>'+
+      '<label class="chk"><input type="checkbox" class="krD" value="protocolo" checked> Protocolo de prevención</label><label class="chk"><input type="checkbox" class="krD" value="procedimiento" checked> Procedimiento de investigación y sanción</label><label class="chk"><input type="checkbox" class="krD" value="politica" checked> Política de prevención</label>'+
+      '<label class="chk"><input type="checkbox" id="krMail"> Enviar también a mi correo</label><div style="height:12px"></div><button class="btn" id="krOk">'+ico('descargar')+'Generar</button>');
+    $('krOk').onclick = function(){
+      var docs = [].slice.call(document.querySelectorAll('.krD')).filter(function(x){ return x.checked; }).map(function(x){ return x.value; }); if (!docs.length) return toast('Marca al menos un documento.');
+      var en = $('krMail').checked; cerrarSheet(); busy(true,'Generando '+docs.length+' documento(s)…','Puede tardar un minuto');
+      run('emitirLeyKarin', cfg.centro, {docs:docs, enviar:en}).then(function(r){ busy(false); cargarKarin();
+        abrirSheet(cabecera('Documentos de Ley Karin')+r.docs.map(function(x){ return '<div class="card" style="margin-bottom:8px"><b>'+esc(x.nombre)+'</b><div class="muted" style="font-size:12.5px">'+esc(x.codigo||'')+'</div>'+(x.error?'<div class="note aviso">'+esc(x.error)+'</div>':
+          '<div class="acts"><a class="chip" href="'+esc(x.pdf)+'" target="_blank" rel="noopener">'+ico('descargar')+'PDF</a>'+(x.word?'<a class="chip" href="'+esc(x.word)+'" target="_blank" rel="noopener">'+ico('descargar')+'Word</a>':'')+'</div>')+'</div>'; }).join('')+
+          '<p class="muted">Imprime, firma a mano y sube los documentos firmados a la Biblioteca.'+(r.enviadoA?' También se enviaron a '+esc(r.enviadoA)+'.':'')+'</p>');
+      }).catch(function(e){ busy(false); toast(e.message, 7000); });
+    };
+  }).catch(function(){});
+}
+document.addEventListener('click', function(e){ var b = e.target.closest('[data-x^="kr"]'); if (!b) return; var a = b.dataset.x.split(':');
+  if (a[0]==='krguardar'){ e.stopPropagation(); return karinGuardar(false).catch(function(){}); }
+  if (a[0]==='krgen'){ e.stopPropagation(); return karinGenerar(); }
+  if (a[0]==='kradd'){ e.stopPropagation(); var L = $(a[1]+'L'); if (L){ var d = document.createElement('div'); d.className = 'grid2 kr-p'; d.style.marginBottom = '6px'; d.dataset.kp = a[1]; d.innerHTML = '<div><input type="text" class="krN" placeholder="Nombre"></div><div><input type="text" class="krC" placeholder="Cargo"></div>'; L.appendChild(d); } }
+}, true);
 function cargarProt(){ if (!online() || !cfg.centro) return; run('protocolosMinsal', cfg.centro).then(function(r){ datos.prot = r; if (tab==='prot') render(true); }).catch(function(e){ datos.prot = {error:e.message}; if (tab==='prot') render(true); }); }
 var APLICA_TXT = {si:['Aplica','ok'], no:['No aplica','neu'], sugerido:['Sugerido por la matriz','warn'], '':['Sin definir','neu']};
 function renderProt(){
@@ -7016,7 +7100,7 @@ document.addEventListener('input', function(e){ var el = e.target; if (el && el.
 document.addEventListener('input', function(e){ var el = e.target; if (el && el.dataset && el.dataset.ct!=null && TAR.cot && el.tagName!=='SELECT') cotSet(el.dataset.ct, el.value); });
 
 /* ======================= v38: tabla de valores, gestiones por servicio y levantamiento ======================= */
-var MOD_TXT = {ficha:'Ficha', personal:'Nómina', evaluar:'Evaluar puesto', matriz:'Matriz IPER', prot:'Protocolos', programa:'Programa', medidas:'Medidas', cal:'Calendario', mapa:'Mapa de riesgos',
+var MOD_TXT = {karin:'Ley Karin', ficha:'Ficha', personal:'Nómina', evaluar:'Evaluar puesto', matriz:'Matriz IPER', prot:'Protocolos', programa:'Programa', medidas:'Medidas', cal:'Calendario', mapa:'Mapa de riesgos',
   emitir:'Emitir', insp:'Inspecciones', obs:'Observaciones', formatos:'Formatos', inv:'Investigaciones', indic:'Indicadores', comite:'Comité Paritario', biblio:'Biblioteca', emitidos:'Emitidos', importar:'Importar', inicio:'Inicio'};
 function chipModulo(mod, pref){ return mod && MOD_TXT[mod] ? '<button class="chip" style="padding:4px 10px;font-size:12px" data-x="'+pref+'ir:'+mod+'">'+esc(MOD_TXT[mod])+' '+ico('chev')+'</button>' : ''; }
 function abrirTablaRef(){
@@ -7117,7 +7201,7 @@ document.addEventListener('change', function(e){
 var MENU = [
   ['Inicio', [['resumen','inicio','Resumen y avance'], ['serv','maletin','Servicios y levantamiento'], ['importar','subir','Importar mis archivos']]],
   ['1. Datos base', [['ficha','edificio','Ficha de la instalación'], ['personal','personas','Nómina de personas'], ['equipo','comite','Equipo de la instalación']]],
-  ['2. Identificar y evaluar', [['evaluar','evaluar','Evaluar puesto'], ['matriz','matriz','Matriz IPER'], ['prot','escudo','Protocolos MINSAL']]],
+  ['2. Identificar y evaluar', [['evaluar','evaluar','Evaluar puesto'], ['matriz','matriz','Matriz IPER'], ['prot','escudo','Protocolos MINSAL'], ['karin','escudo','Ley Karin']]],
   ['3. Planificar', [['programa','programa','Programa de trabajo'], ['medidas','medidas','Medidas y plazos'], ['cal','reloj','Calendario de vencimientos'], ['mapa','mapa','Mapa de riesgos']]],
   ['4. Informar y capacitar', [['emitir','emitir','IRL, reglamento, PTS y EPP']]],
   ['5. Controlar en terreno', [['insp','inspeccion','Inspecciones'], ['obs','ojo','Observaciones de conducta'], ['formatos','docs','Formatos del cliente']]],
@@ -7160,6 +7244,7 @@ function irModulo(k){
   if (k==='resumen') return irA('inicio');
   if (k==='cotizar') return abrirCotizacionCentro();
   if (k==='prot') return irA('prot');
+  if (k==='karin') return irA('karin');
   if (k==='serv') return irA('serv');
   if (k==='inicio') return irA('inicio');
   if (k==='evaluar' || k==='matriz' || k==='personal' || k==='emitir' || k==='emitidos' || k==='inv' || k==='mapa' || k==='indic' || k==='hist' || k==='comite' || k==='importar' || k==='biblio' || k==='formatos' || k==='equipo' || k==='cal') return irA(k);
