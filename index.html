@@ -207,6 +207,7 @@
   .prot{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--act-soft);color:var(--act-ink);margin:4px 4px 0 0}
   .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
   .st{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+  .proc-t{border-left:5px solid #70AD47;padding:6px 10px;margin:16px 0 4px;font-weight:800;font-size:15px;background:var(--soft);border-radius:0 8px 8px 0} .proc-t .muted{font-weight:600;font-size:12px;margin-right:4px}
   .st-Borrador,.st-Pendiente{background:var(--soft);color:var(--txt2)} .st-Revisada,.st-Implementada{background:var(--act-soft);color:var(--act-ink)}
   .st-Validada,.st-Verificada{background:var(--tol-bg);color:#8BE0AC} .st-alerta{background:var(--int-bg);color:#F7A19C}
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
@@ -1922,7 +1923,7 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '40.0';
+var VERSION_APP = '41.0';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -3275,14 +3276,16 @@ function renderMatriz(){
   var cambiadas = ultM ? L.filter(function(t){ return t.actualizada && new Date(t.actualizada).getTime() > ultM+5000; }).length : 0;
   if (cambiadas) h += '<div class="note warn" style="margin-bottom:10px"><b>'+cambiadas+' tarea(s) cambiaron</b> después de la última matriz generada ('+fecha(new Date(ultM).toISOString())+').</div>';
   if (L.length>4) h += '<div class="filtro"><input type="search" class="search" id="buscar" placeholder="Buscar proceso, puesto o tarea" value="'+esc(filtroMatriz)+'" style="margin:0"></div>';
-  var q = filtroMatriz.toLowerCase(), grupoAnt = '', abierto = false, out = '';
+  var q = filtroMatriz.toLowerCase(), grupoAnt = '', procAnt = null, abierto = false, out = '', ordP = procesosEnOrden(L);
   var vis = L.filter(function(t){ return !q || (t.proceso+' '+t.puesto+' '+t.tarea).toLowerCase().indexOf(q)>=0; });
+  if (ordP.length>1) h += '<p class="muted" style="font-size:12.5px;margin:0 0 6px">Los procesos van en el orden del archivo o de la evaluación. Cada proceso tiene su color (igual que en el Excel): solo sirve para distinguirlos, no es un nivel de riesgo.</p>';
   vis.forEach(function(t){
     var g = t.proceso+'|'+t.puesto;
-    if (g!==grupoAnt){ if (abierto) out += '</div>'; out += '<div class="sec-t">'+esc(t.puesto)+' <span style="font-weight:600">· '+esc(t.proceso)+'</span></div><div class="filas">'; abierto = true; grupoAnt = g; }
+    if (t.proceso!==procAnt){ if (abierto){ out += '</div>'; abierto = false; } var ip = ordP.indexOf(t.proceso); out += '<div class="proc-t" style="border-left-color:'+colorProceso(ip)+'"><span class="muted">Proceso '+(ip+1)+'</span> '+esc(t.proceso)+'</div>'; procAnt = t.proceso; grupoAnt = ''; }
+    if (g!==grupoAnt){ if (abierto) out += '</div>'; out += '<div class="sec-t">'+esc(t.puesto)+'</div><div class="filas">'; abierto = true; grupoAnt = g; }
     var conteo = ['Intolerable','Importante','Moderado','Tolerable'].filter(function(n){return t.conteo[n];}).map(function(n){
       return '<span class="bdg sm '+{Intolerable:'crit',Importante:'crit',Moderado:'warn',Tolerable:'ok'}[n]+'">'+t.conteo[n]+' '+n+'</span>'; }).join('');
-    var est = '<span class="bdg sm '+(t.estado==='Validada'?'ok':t.estado==='Revisada'?'blue':'neu')+'">'+t.estado+'</span>'+(t.reevaluar?'<span class="bdg sm crit">Reevaluar</span>':'')+(t.revisionVencida?'<span class="bdg sm crit">Revisión vencida</span>':'');
+    var est = '<span class="bdg sm '+(t.estado==='Validada'?'ok':t.estado==='Revisada'?'blue':'neu')+'">'+t.estado+'</span>'+(t.reevaluar?'<span class="bdg sm crit">Reevaluar</span>':'')+(t.revisionVencida?'<span class="bdg sm crit">Revisión vencida</span>':'')+(t.estado!=='Validada'?obsTareaHtml(t):'');
     out += (selMatriz?"<label class=\"fila\">":"<div class=\"fila\" data-g=\"tm:"+t.id+"\">")+(selMatriz?'<input type="checkbox" class="selT" value="'+t.id+'" '+(selMatriz[t.id]?'checked':'')+' aria-label="Seleccionar tarea">':'<span class="nv '+nivel(t.maxVep)+'"></span>')+
       '<span class="tx"><b>'+esc(t.tarea)+'</b><span class="e">'+est+conteo+'<span class="muted" style="font-size:12.5px">'+t.verificadas+'/'+t.medidas+' verificadas</span></span></span>'+
       (selMatriz?'':'<button class="mas" data-g="tm:'+t.id+'" aria-label="Acciones de la tarea">'+ico('puntos')+'</button>')+(selMatriz?'</label>':'</div>');
@@ -5020,21 +5023,71 @@ function confirmarEliminarCuentaAdmin(c){
 }
 
 /* ======================= Autorización de la matriz (firma de quien autoriza) ======================= */
+/* v41: procesos en orden y colores (los mismos del Excel) */
+var COLORES_PROC = ['#70AD47','#8EA9DB','#E0B000','#F4B084'];
+function colorProceso(i){ return COLORES_PROC[(i<0?0:i) % COLORES_PROC.length]; }
+function procesosEnOrden(L){ var o = []; (L||[]).forEach(function(t){ if (o.indexOf(t.proceso)<0) o.push(t.proceso); }); return o; }
+function obsTareaHtml(t){ return (t.revisar?'<span class="bdg sm warn">'+t.revisar+' por revisar</span>':'')+(t.sinMedida?'<span class="bdg sm crit">'+t.sinMedida+' sin medida</span>':''); }
+/* v41: validar varias tareas de una vez */
+var VALV = null;
+function abrirValidarVarias(){
+  if (!puede('validador')) return toast('Validar tareas requiere el rol Validador.');
+  var L = (datos.tareas||[]).filter(function(t){ return t.estado!=='Validada'; });
+  if (!L.length) return abrirAutorizacion();
+  VALV = {sel:{}}; L.forEach(function(t){ VALV.sel[t.id] = !t.revisar && !t.sinMedida; });
+  pintarValidarVarias();
+}
+function pintarValidarVarias(){
+  var L = (datos.tareas||[]).filter(function(t){ return t.estado!=='Validada'; }), ordP = procesosEnOrden(datos.tareas), procAnt = null, h = '';
+  var conObs = L.filter(function(t){ return t.revisar || t.sinMedida; }).length;
+  L.forEach(function(t){
+    if (t.proceso!==procAnt){ var ip = ordP.indexOf(t.proceso); h += '<div class="proc-t" style="border-left-color:'+colorProceso(ip)+'"><span class="muted">Proceso '+(ip+1)+'</span> '+esc(t.proceso)+'</div>'; procAnt = t.proceso; }
+    var conteo = ['Intolerable','Importante','Moderado','Tolerable'].filter(function(n){return t.conteo[n];}).map(function(n){ return '<span class="bdg sm '+{Intolerable:'crit',Importante:'crit',Moderado:'warn',Tolerable:'ok'}[n]+'">'+t.conteo[n]+' '+n+'</span>'; }).join('');
+    h += '<div class="imp-it" style="display:flex;gap:8px;align-items:flex-start"><label class="imp-chk" style="flex:1"><input type="checkbox" class="valv" value="'+t.id+'"'+(VALV.sel[t.id]?' checked':'')+'><span><b>'+esc(t.tarea)+'</b><br><span class="muted" style="font-size:12.5px">'+esc(t.puesto)+'</span><span class="e" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">'+conteo+obsTareaHtml(t)+'</span></span></label>'+
+      '<button class="chip" data-valver="'+t.id+'">Ver</button></div>';
+  });
+  var n = Object.keys(VALV.sel).filter(function(k){ return VALV.sel[k]; }).length;
+  abrirSheet(cabecera('Validar tareas')+
+    '<p class="muted" style="margin-top:0">'+L.length+' tarea(s) sin validar. Marca las que revisaste y valídalas juntas. '+(conObs?'<b>'+conObs+(conObs===1?' tiene observaciones</b>':' tienen observaciones</b>')+' (riesgos por revisar de la importación o riesgos Importante/Intolerable sin medida) y quedan sin marcar: toca "Ver" para corregirlas.':'Ninguna tiene observaciones.')+'</p>'+
+    '<div class="acts" style="margin-bottom:8px"><button class="chip" data-valsel="todas">Todas</button><button class="chip" data-valsel="ok">Sin observaciones</button><button class="chip" data-valsel="nada">Ninguna</button></div>'+h+
+    '<div style="height:12px"></div><button class="btn" id="valvOk"'+(n?'':' disabled')+'>'+ico('ok')+'Validar '+n+' tarea(s)</button>'+
+    '<p class="muted" style="font-size:12.5px">Cuando todas estén validadas, se abre la firma de autorización de la matriz.</p>');
+  $('valvOk').onclick = validarVariasOk;
+}
+document.addEventListener('change', function(e){ var el = e.target; if (VALV && el.classList && el.classList.contains('valv')){ VALV.sel[el.value] = el.checked; var n = Object.keys(VALV.sel).filter(function(k){ return VALV.sel[k]; }).length, b = $('valvOk'); if (b){ b.disabled = !n; b.innerHTML = ico('ok')+'Validar '+n+' tarea(s)'; } } });
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-valsel],[data-valver]'); if (!b || !VALV) return;
+  if (b.dataset.valver){ var id = b.dataset.valver; cerrarSheet(); return setTimeout(function(){ menuTarea(id); }, 250); }
+  var L = (datos.tareas||[]).filter(function(t){ return t.estado!=='Validada'; }), m = b.dataset.valsel;
+  L.forEach(function(t){ VALV.sel[t.id] = m==='todas' ? true : m==='ok' ? (!t.revisar && !t.sinMedida) : false; });
+  pintarValidarVarias();
+});
+function validarVariasOk(){
+  var ids = Object.keys(VALV.sel).filter(function(k){ return VALV.sel[k]; }); if (!ids.length) return;
+  var L = (datos.tareas||[]).filter(function(t){ return ids.indexOf(t.id)>=0; }), obs = L.filter(function(t){ return t.revisar || t.sinMedida; }).length;
+  if (obs && !confirm(obs+' de las tareas marcadas tienen observaciones. ¿Validarlas igual?')) return;
+  cerrarSheet(); busy(true,'Validando '+ids.length+' tarea(s)…');
+  run('validarTareas', cfg.centro, ids, {nombre:cfg.aprobador, cargo:cfg.aprobadorCargo}).then(function(r){
+    busy(false); refrescarConfig(); VALV = null;
+    toast(r.validadas+' tarea(s) validadas. Próxima revisión en 1 año.'+(r.faltan?' Faltan '+r.faltan+'.':''), 5000);
+    return run('listarTareas', cfg.centro).then(function(d){ datos.tareas = d; render(true); if (!r.faltan) setTimeout(abrirAutorizacion, 400); });
+  }).catch(function(e){ busy(false); toast(e.message, 6000); });
+}
 function tarjetaAutorizacion(L){
   var ci = centroInfo(cfg.centro), a = ci && ci.autorizacion;
   var faltan = (L||[]).filter(function(t){ return t.estado!=='Validada'; }).length;
   var txt;
   if (a && a.vigente) txt = '<div class="note bien"><b>Matriz autorizada</b> por '+esc(nc(a.nombre, a.cargo))+' el '+fecha(a.fecha)+'.</div>';
   else if (a) txt = '<div class="note aviso"><b>Debe autorizarse de nuevo.</b> '+esc(a.motivo||'La matriz cambió')+' después de la firma del '+fecha(a.fecha)+'.</div>';
-  else txt = '<div class="note"><b>Sin autorizar.</b> '+(faltan?'Cuando todas las tareas estén validadas, quien autoriza firma aquí. Faltan '+faltan+' de '+L.length+'.':'Todas las tareas están validadas: falta la firma de quien autoriza.')+'</div>';
-  var btn = puede('validador') && !(a && a.vigente) ? '<div style="height:8px"></div><button class="btn'+(faltan?' sec':'')+'" id="btnAutorizar">'+ico('firma')+'Autorizar y firmar la matriz</button>' : '';
+  else txt = '<div class="note"><b>Sin autorizar.</b> '+(faltan?'Faltan '+faltan+' de '+L.length+' tareas por validar. Puedes validarlas todas juntas y luego firmar.':'Todas las tareas están validadas: falta la firma de quien autoriza.')+'</div>';
+  var btn = !puede('validador') || (a && a.vigente) ? '' : faltan ? '<div style="height:8px"></div><button class="btn" id="btnValVarias">'+ico('ok')+'Validar tareas ('+faltan+' pendientes)</button>' : '<div style="height:8px"></div><button class="btn" id="btnAutorizar">'+ico('firma')+'Autorizar y firmar la matriz</button>';
   return '<div style="margin-bottom:14px">'+txt+btn+'</div>';
 }
 function abrirAutorizacion(){
   if (enDemo()) return versionCompleta('La firma de autorización de la matriz');
   var L = datos.tareas || [], faltan = L.filter(function(t){ return t.estado!=='Validada'; }).length;
   if (!L.length) return toast('Primero evalúa y valida las tareas de la instalación.');
-  if (faltan) return toast('Antes de autorizar, valida todas las tareas de la matriz (faltan '+faltan+').', 6000);
+  if (faltan) return abrirValidarVarias();
   var u = SRV.usuario || {}, ci = centroInfo(cfg.centro);
   abrirSheet(cabecera('Autorizar la matriz')+
     '<p class="muted" style="margin-top:0">'+esc(ci?ci.razonSocial:'')+', '+esc(nomC(cfg.centro))+'. '+L.length+(L.length===1?' tarea validada.':' tareas validadas.')+
@@ -5677,7 +5730,7 @@ function manejarMapa(c, a){
 }
 
 /* ======================= v34: confianza, terreno y gestión ======================= */
-var V34 = '40';
+var V34 = '41';
 /* ---------- Cola de envíos sin señal ---------- */
 var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
 function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
@@ -6041,6 +6094,8 @@ function bloqueAjustes34(){
 
 /* ---------- Aviso de novedades (una vez por versión) ---------- */
 var NOVEDADES = [
+  ['Validar todas juntas','En la Matriz IPER, "Validar tareas" muestra todas las tareas sin validar, por proceso. Marca las revisadas y valídalas de una vez; al terminar se abre la firma de autorización. Las que tienen observaciones quedan sin marcar.'],
+  ['Matrices de clientes mejor ordenadas','Al importar, la matriz queda en el orden del archivo, con R/NR, medidas por jerarquía y términos actualizados (HDS, IRL). Cada proceso tiene su color, solo para distinguirlo.'],
   ['Valores en pesos','El tarifario y las cotizaciones nuevas quedan en pesos chilenos. Si tenías precios en UF, se pasaron una vez a pesos con la UF del día: revísalos. Las cotizaciones antiguas se mantienen en UF.'],
   ['Datos de tu asesoría','En Ajustes → Tus datos: nombre, RUT, correo y teléfono de tu asesoría. El tarifario y las cotizaciones los muestran en vez de tu correo personal.'],
   ['Avanza con datos incompletos','Registra la empresa solo con su nombre y completa el resto después. En el Resumen y al emitir verás qué datos faltan, con un acceso directo a cada uno.'],
@@ -6246,7 +6301,7 @@ function renderImportar(){
   if (IMP.paso===3){
     var R = IMP.res, ir = {nomina:'personal', matriz:'matriz', checklist:'insp', programa:'programa', medidas:'medidas', investigacion:'inv', registros:'personal', documento:'biblio'}[IMP.r.tipo];
     h += '<div class="card"><h3 style="margin-top:0">'+ico('ok')+' Importación lista</h3><p style="margin:0">'+(R.creados||0)+' registro(s) creado(s)'+(R.actualizados?', '+R.actualizados+' actualizado(s)':'')+'.'+(R.medidas?' '+R.medidas+' medida(s) nuevas en el seguimiento.':'')+'</p>'+
-      (IMP.r.tipo==='matriz'?'<p class="muted">Las tareas quedaron en borrador: revísalas y valídalas en la Matriz IPER.</p>':'')+
+      (IMP.r.tipo==='matriz'?'<p class="muted">Las tareas quedaron en borrador, en el mismo orden del archivo. En la Matriz IPER toca "Validar tareas" para validarlas todas juntas; las que tienen observaciones quedan marcadas.</p>':'')+
       (IMP.r.tipo==='investigacion'?'<p class="muted">Abre la investigación para completar el nombre de la persona, las declaraciones y el árbol de causas.</p>':'')+
       ((R.errores||[]).length?'<div class="note aviso" style="margin-top:8px"><b>No se importó:</b><br>'+R.errores.map(esc).join('<br>')+'</div>':'')+
       (R.pdf?'<div class="acts"><a class="chip" href="'+esc(R.pdf)+'" target="_blank" rel="noopener">'+ico('descargar')+'PDF de la inspección</a></div>':'')+'</div>';
@@ -6262,10 +6317,11 @@ function renderImportar(){
   var aviso = function(x){ return x.aviso ? '<div class="imp-av">'+esc(x.aviso)+'</div>' : (x.dudoso ? '<div class="imp-av">Revisar: dato dudoso en el original</div>' : ''); };
   if (r.tipo==='documento') h += lab('Categoría')+iS('categoria', r.categorias||[]);
   else if (r.tipo==='nomina') h += it.map(function(x, k){ return fila(k, '<label class="imp-chk">'+iC('items.'+k+'.incluir')+'<b>'+esc(x.nombre||'(sin nombre)')+'</b> · '+esc(x.rut)+'</label><div class="grid2"><div>'+iI('items.'+k+'.puesto','Puesto')+'</div><div>'+iI('items.'+k+'.fechaContratacion','','date')+'</div></div>'+aviso(x), x.incluir===false?' off':''); }).join('');
-  else if (r.tipo==='matriz') h += it.map(function(t, k){ return fila(k, '<label class="imp-chk">'+iC('items.'+k+'.incluir')+'<b>'+esc(t.tarea)+'</b></label><div class="grid2"><div>'+iI('items.'+k+'.puesto','Puesto')+'</div><div>'+iI('items.'+k+'.proceso','Proceso')+'</div></div>'+
+  else if (r.tipo==='matriz'){ var ordI = procesosEnOrden(it), pAntI = null; h += (r.concordancia?'<details class="mas-info"><summary>Concordancia de niveles</summary><p class="muted" style="font-size:13px">'+esc(r.concordancia.regla||'')+'</p>'+((r.concordancia.observaciones||[]).length?'<ul class="imp-ul">'+r.concordancia.observaciones.map(function(o){ return '<li>'+esc(o)+'</li>'; }).join('')+'</ul>':'')+'</details>':'')+
+    it.map(function(t, k){ var cab = ''; if (t.proceso!==pAntI){ var ip = ordI.indexOf(t.proceso); cab = '<div class="proc-t" style="border-left-color:'+colorProceso(ip)+'"><span class="muted">Proceso '+(ip+1)+'</span> '+esc(t.proceso)+'</div>'; pAntI = t.proceso; } return cab + fila(k, '<label class="imp-chk">'+iC('items.'+k+'.incluir')+'<b>'+esc(t.tarea)+'</b></label><div class="grid2"><div>'+iI('items.'+k+'.puesto','Puesto')+'</div><div>'+iI('items.'+k+'.proceso','Proceso')+'</div></div>'+
       t.riesgos.map(function(z, j){ var p = 'items.'+k+'.riesgos.'+j, n = (+z.p)*(+z.c), nv = n<=2?'Tolerable':n<=4?'Moderado':n<=8?'Importante':'Intolerable';
-        return '<div class="imp-r'+(z.dudoso?' dud':'')+'"><label class="imp-chk">'+iC(p+'.incluir')+esc(z.riesgo)+'</label><div class="muted" style="font-size:12.5px">'+esc(z.peligro||'')+(z.nivelOriginal?' · original: '+esc(z.nivelOriginal):'')+(z.dudoso?' · <b>revisar</b>':'')+'</div>'+
-          '<div class="imp-pc">P '+iS(p+'.p',[[1,'1 baja'],[2,'2 media'],[4,'4 alta']])+' C '+iS(p+'.c',[[1,'1 leve'],[2,'2 media'],[4,'4 grave']])+'<span class="nv-b '+nv+'">'+nv+'</span></div></div>'; }).join('')+aviso(t), t.incluir===false?' off':''); }).join('');
+        return '<div class="imp-r'+(z.dudoso?' dud':'')+'"><label class="imp-chk">'+iC(p+'.incluir')+esc(z.riesgo)+'</label><div class="muted" style="font-size:12.5px">'+esc(z.peligro||'')+(z.conv?' · '+esc(z.conv):z.nivelOriginal?' · original: '+esc(z.nivelOriginal):'')+(z.dudoso?' · <b>revisar</b>':'')+'</div>'+(z.obs?'<div class="imp-av">'+esc(z.obs)+'</div>':'')+
+          '<div class="imp-pc">P '+iS(p+'.p',[[1,'1 baja'],[2,'2 media'],[4,'4 alta']])+' C '+iS(p+'.c',[[1,'1 leve'],[2,'2 media'],[4,'4 grave']])+'<span class="nv-b '+nv+'">'+nv+'</span></div></div>'; }).join('')+aviso(t), t.incluir===false?' off':''); }).join(''); }
   else if (r.tipo==='checklist') h += '<div class="grid2"><div>'+lab('Título')+iI('cabecera.titulo')+'</div><div>'+lab('Fecha')+iI('cabecera.fecha','','date')+'</div></div>'+lab('Lugar')+iI('cabecera.lugar')+
       it.map(function(x, k){ return fila(k, '<b class="wrap">'+esc(x.txt)+'</b>'+(x.grupo?'<div class="muted" style="font-size:12.5px">'+esc(x.grupo)+'</div>':'')+'<div class="grid2"><div>'+iS('items.'+k+'.res',[['C','Cumple'],['NC','No cumple'],['NA','No aplica']])+'</div><div>'+iS('items.'+k+'.crit',['Alta','Media','Baja'])+'</div></div>'+
         (x.res==='NC'?iI('items.'+k+'.accion','Acción correctiva'):'')+aviso(x)); }).join('');
@@ -7846,6 +7902,7 @@ document.addEventListener('click', function(e){
   else if (b.id==='btnQueSigue') queSigue('');
   else if (b.id==='btnEnviar') enviar();
   else if (b.id==='btnAutorizar') abrirAutorizacion();
+  else if (b.id==='btnValVarias') abrirValidarVarias();
   else if (b.id==='btnProbar') probarConexion();
   else if (b.id==='btnDesconectar'){ var c0 = {apiUrl:cfg.apiUrl, token:cfg.token}; cfg.apiUrl=''; cfg.token=''; save('iper_cfg', cfg); SRV.usuario=null; render(true);
     conDeshacer('Teléfono desconectado.', function(){ cfg.apiUrl=c0.apiUrl; cfg.token=c0.token; save('iper_cfg', cfg); location.reload(); }, function(){ try{ localStorage.removeItem('iper_srv'); }catch(x){} location.reload(); }); }
@@ -8022,6 +8079,7 @@ var Demo = (function(){
       DB.medidas.forEach(function(m){ if (ts.some(function(x){ return x.id===m.tareaId; })) m.puesto = d.puesto.trim(); });
       return {tareas:ts.length}; },
     obtenerTarea: function(id){ var t=DB.tareas.filter(function(x){return x.id===id;})[0]; return Object.assign(JSON.parse(JSON.stringify(t.d)),{id:id,eventos:t.eventos||[]}); },
+    validarTareas: function(c,ids,apr){ var n=0; DB.tareas.forEach(function(t){ if (ids.indexOf(t.id)>=0 && t.estado!=='Validada'){ t.estado='Validada'; t.aprobador=apr; t.fechaAprobacion=new Date().toISOString(); n++; } }); return {validadas:n, faltan:DB.tareas.filter(function(t){return t.estado!=='Validada';}).length}; },
     cambiarEstado: function(id,est,apr){ var t=DB.tareas.filter(function(x){return x.id===id;})[0]; t.estado=est; H(est==='Validada'?'Validada':'Marcada como '+est.toLowerCase(), id); if(est==='Validada'){t.aprobador=apr;t.fechaAprobacion=new Date().toISOString();t.proximaRevision=new Date(Date.now()+365*864e5).toISOString();} return {}; },
     eliminarTarea: function(id){ DB.tareas=DB.tareas.filter(function(x){return x.id!==id;}); DB.medidas=DB.medidas.filter(function(m){return m.tareaId!==id;}); return {}; },
     registrarEvento: function(id,tipo,d){ var t=DB.tareas.filter(function(x){return x.id===id;})[0]; t.reevaluar=true; t.motivo=tipo+': '+d; if(t.estado==='Validada')t.estado='Revisada'; (t.eventos=t.eventos||[]).push({tipo:tipo,descripcion:d}); return {}; },
