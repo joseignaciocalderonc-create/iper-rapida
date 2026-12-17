@@ -1923,7 +1923,7 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '41.0';
+var VERSION_APP = '42.0';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -5730,7 +5730,7 @@ function manejarMapa(c, a){
 }
 
 /* ======================= v34: confianza, terreno y gestión ======================= */
-var V34 = '41';
+var V34 = '42';
 /* ---------- Cola de envíos sin señal ---------- */
 var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
 function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
@@ -6094,6 +6094,8 @@ function bloqueAjustes34(){
 
 /* ---------- Aviso de novedades (una vez por versión) ---------- */
 var NOVEDADES = [
+  ['Precios según la empresa','En el Tarifario → "Criterio de precios por empresa": porcentajes por tamaño (micro, pequeña, mediana, grande) y complejidad (baja, normal, alta). En cada cotización eliges el perfil (la app lo sugiere) y los precios se ajustan solos.'],
+  ['Pago 40% y 60%','Las cotizaciones muestran el pago inicial al aceptar y el saldo contra entrega de la documentación, con el monto bruto y líquido de cada boleta.'],
   ['Validar todas juntas','En la Matriz IPER, "Validar tareas" muestra todas las tareas sin validar, por proceso. Marca las revisadas y valídalas de una vez; al terminar se abre la firma de autorización. Las que tienen observaciones quedan sin marcar.'],
   ['Matrices de clientes mejor ordenadas','Al importar, la matriz queda en el orden del archivo, con R/NR, medidas por jerarquía y términos actualizados (HDS, IRL). Cada proceso tiene su color, solo para distinguirlo.'],
   ['Valores en pesos','El tarifario y las cotizaciones nuevas quedan en pesos chilenos. Si tenías precios en UF, se pasaron una vez a pesos con la UF del día: revísalos. Las cotizaciones antiguas se mantienen en UF.'],
@@ -6704,6 +6706,10 @@ function renderTarifa(){
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn sec" style="width:auto" data-x="tarsrv:-1">'+ico('mas')+'Agregar servicio</button><button class="btn sec" style="width:auto" data-x="tarimp">'+ico('subir')+'Cargar desde archivo</button>'+
     '<button class="btn sec" style="width:auto" data-x="tartabla">'+ico('docs')+'Cargar tabla de valores 2026</button>'+(S.length?'<button class="btn sec" style="width:auto" data-x="taract">'+ico('precio')+'Precios de actualización</button>':'')+'</div>';
   h += '<input type="file" id="archTar" class="hidden" accept="'+ACEPTA_ARCH+'">';
+  var CR = critTar();
+  if (T.criterio) h += '<div class="card"><h3 style="margin-top:0">Criterio de precios por empresa</h3><p class="muted" style="margin-top:0">'+(CR.activo?'Tus precios corresponden a una empresa '+esc(((CR.tamanos.filter(function(x){ return x.f===100; })[0])||{n:'base'}).n.toLowerCase())+' de complejidad normal (100%). En cada cotización eliges el tamaño y la complejidad, y la app ajusta los precios. Pago: '+CR.anticipo+'% al aceptar y '+(100-CR.anticipo)+'% al entregar.':'Desactivado: las cotizaciones usan los precios del tarifario tal cual.')+'</p>'+
+    '<div class="acts">'+(CR.activo?CR.tamanos.map(function(x){ return '<span class="bdg sm neu">'+esc(x.n)+' '+x.f+'%</span>'; }).join('')+CR.complejidad.map(function(x){ return '<span class="bdg sm blue">'+esc(x.n)+' '+x.f+'%</span>'; }).join(''):'')+'</div>'+
+    '<div style="height:10px"></div><button class="btn sec" data-x="cotcrit">'+ico('editar')+'Ajustar criterio</button></div>';
   h += '<div class="card"><h3 style="margin-top:0">Condiciones y observaciones</h3>'+
     lab('Título del documento')+'<input type="text" id="tarTit" value="'+esc(T.titulo||'Tarifario de servicios')+'">'+
     lab('Observaciones', 'Aparecen al final de la lista de precios y se proponen en cada cotización.')+'<textarea id="tarObs" rows="4" placeholder="Ej.: los valores no incluyen traslados fuera de la región; las capacitaciones son para grupos de hasta 20 personas.">'+esc(T.observaciones||'')+'</textarea>'+
@@ -6714,6 +6720,25 @@ function renderTarifa(){
     (T.convertido?'<div class="pista">Tus precios en UF se pasaron a pesos con la UF de '+pesosTxt(T.convertido.valor)+'. Revísalos.</div>':'')+
     '<div style="height:10px"></div><button class="btn sec" data-x="tarcond">Guardar condiciones</button></div>';
   return [h, S.length ? '<button class="btn" data-x="tarpdf">'+ico('descargar')+'Generar PDF del tarifario</button>' : ''];
+}
+function abrirCriterio(){
+  var c = JSON.parse(JSON.stringify(critTar())), fila = function(g, x){ return '<div class="fila"><span class="tx"><b>'+esc(x.n)+'</b><span class="m">'+esc(x.d)+'</span></span><span class="e" style="display:flex;align-items:center;gap:4px"><input type="text" inputmode="numeric" data-crit="'+g+':'+x.id+'" value="'+x.f+'" style="width:70px;text-align:right">%</span></div>'; };
+  abrirSheet(cabecera('Criterio de precios')+
+    '<p class="muted" style="margin-top:0">El precio de cada servicio se multiplica por el % del tamaño y por el % de la complejidad. Ej.: micro (60%) y complejidad baja (85%) = 51% del tarifario. Deja en 100% el tamaño para el que pusiste tus precios.</p>'+
+    '<label class="chk"><input type="checkbox" id="crAct"'+(c.activo?' checked':'')+'> Ajustar los precios según la empresa</label>'+
+    '<div class="sec-t">Tamaño (N° de personas trabajadoras)</div><div class="filas">'+c.tamanos.map(function(x){ return fila('tamanos', x); }).join('')+'</div>'+
+    '<div class="sec-t">Complejidad</div><div class="filas">'+c.complejidad.map(function(x){ return fila('complejidad', x); }).join('')+'</div>'+
+    '<p class="muted" style="font-size:12.5px">La app sugiere el tamaño por el N° de personas de la ficha (o la nómina) y la complejidad por la matriz IPER: alta si hay riesgos intolerables o 40% o más de riesgos importantes; baja si son 10% o menos. Tú decides en cada cotización.</p>'+
+    lab('Pago inicial (%)', 'Se cobra al aceptar la cotización; el resto al finalizar, contra entrega de la documentación.')+'<input type="text" inputmode="numeric" id="crAnt" value="'+c.anticipo+'">'+
+    '<div style="height:12px"></div><button class="btn" id="crOk">Guardar criterio</button>');
+  $('crOk').onclick = function(){
+    var d = {activo:$('crAct').checked, anticipo:parseInt($('crAnt').value,10), tamanos:[], complejidad:[]}, mal = false;
+    document.querySelectorAll('[data-crit]').forEach(function(el){ var q = el.dataset.crit.split(':'), f = parseInt(el.value,10); if (!(f>0)) mal = true; d[q[0]].push({id:q[1], f:f}); });
+    if (mal) return toast('Revisa los porcentajes: deben ser números mayores que 0.');
+    if (!(d.anticipo>=0 && d.anticipo<=100)) return toast('El pago inicial debe estar entre 0 y 100%.');
+    cerrarSheet(); busy(true,'Guardando…');
+    run('guardarTarifario', {criterio:d}).then(function(t){ busy(false); TAR.t = t; render(true); toast('Criterio guardado.'); }).catch(function(e){ busy(false); toast(e.message); });
+  };
 }
 function guardarServicios(msg){
   busy(true,'Guardando…');
@@ -6732,13 +6757,14 @@ function abrirServicio(i){
     lab('Gestión en la app', 'El paso a paso que se usa cuando cotizas y realizas este servicio en una instalación.')+'<select id="tsG"><option value="">Sin gestión asociada</option>'+(T.gestiones||[]).map(function(g){ return '<option value="'+g.id+'"'+(s.gestion===g.id?' selected':'')+'>'+esc(g.nombre)+'</option>'; }).join('')+'</select>'+
     (s.ref?'<div class="pista">'+esc(s.ref)+'</div>':'')+
     '<label class="chk"><input type="checkbox" id="tsAct"'+(s.activo!==false?' checked':'')+'> Mostrar en la lista de precios</label>'+
+    '<label class="chk"><input type="checkbox" id="tsFijo"'+(esFijoSrv(s)?' checked':'')+'> Precio fijo: no se ajusta por tamaño ni complejidad de la empresa</label>'+
     '<div style="height:12px"></div><button class="btn" id="tsOk">Guardar servicio</button>'+
     (i>=0?'<div style="height:8px"></div><button class="btn sec" id="tsDup">'+ico('copiar')+'Duplicar</button><div style="height:8px"></div><button class="btn ghost peligro" id="tsDel">Quitar servicio</button>':''));
   $('tsOk').onclick = function(){
     var n = $('tsN').value.trim(); if (!n) return toast('Escribe el nombre del servicio.');
     var p = numIn($('tsP').value), a = $('tsA').value.trim() ? numIn($('tsA').value) : null;
     if ($('tsP').value.trim() && p==null) return toast('Revisa el precio de elaboración.');
-    var x = {id:s.id, categoria:$('tsC').value.trim()||'Otros', nombre:n, detalle:$('tsD').value.trim(), unidad:$('tsU').value.trim()||'por servicio', precioNuevo:p, precioAct:a, nota:$('tsNo').value.trim(), activo:$('tsAct').checked, gestion:$('tsG').value, ref:s.ref||''};
+    var x = {id:s.id, categoria:$('tsC').value.trim()||'Otros', nombre:n, detalle:$('tsD').value.trim(), unidad:$('tsU').value.trim()||'por servicio', precioNuevo:p, precioAct:a, nota:$('tsNo').value.trim(), activo:$('tsAct').checked, gestion:$('tsG').value, ref:s.ref||'', fijo:$('tsFijo').checked};
     if (i>=0) TAR.t.servicios[i] = x; else TAR.t.servicios.push(x);
     cerrarSheet(); guardarServicios('Servicio guardado.');
   };
@@ -6780,9 +6806,31 @@ function renderCotLista(h){
   var cs = SRV.centros||[];
   return [h, '<button class="btn" data-x="cotnueva">'+ico('mas')+'Nueva cotización</button>'];
 }
+/* v42: criterio de precios según tamaño y complejidad de la empresa */
+function critTar(){ return (TAR.t||{}).criterio || {activo:false, tamanos:[], complejidad:[], anticipo:40}; }
+function esFijoSrv(s){ return s && (s.fijo!=null ? !!s.fijo : s.categoria==='Asesoría'); }
+function factorPerfil(pf){ var c = critTar(); if (!c.activo || !pf || !pf.tamano) return 1; var t = c.tamanos.filter(function(x){ return x.id===pf.tamano; })[0], k = c.complejidad.filter(function(x){ return x.id===pf.complejidad; })[0]; return (t?t.f:100)/100*(k?k.f:100)/100; }
+function redPesos(v){ if (v==null || !isFinite(v)) return null; return v>=20000 ? Math.round(v/1000)*1000 : Math.round(v); }
+function precioCot(base, srv, pf){ if (base==null) return null; if (esFijoSrv(srv) || monActual()==='UF') return base; return redPesos(base*factorPerfil(pf)); }
+/** Recalcula los precios de los servicios del tarifario según el perfil de la empresa (los especiales no cambian). */
+function aplicarPerfilCot(){ var C = TAR.cot; (C.items||[]).forEach(function(it){ var srv = (TAR.t.servicios||[]).filter(function(x){ return x.id===it.servicioId; })[0]; if (!srv || it.modalidad==='libre') return;
+  var base = it.modalidad==='act' ? srv.precioAct : srv.precioNuevo; if (base==null) return; it.precioBase = base; it.precio = precioCot(base, srv, C.perfil); }); }
+function htmlPerfilCot(){
+  var C = TAR.cot, c = critTar(); if (!c.activo || monActual()==='UF') return '';
+  var pf = C.perfil = C.perfil || {tamano:'mediana', complejidad:'normal'}, f = factorPerfil(pf), sug = (C.cliente||{}).perfil;
+  var t = c.tamanos.filter(function(x){ return x.id===pf.tamano; })[0]||{}, k = c.complejidad.filter(function(x){ return x.id===pf.complejidad; })[0]||{};
+  return '<div class="card"><h3 style="margin-top:0">Tamaño y complejidad de la empresa</h3><p class="muted" style="margin-top:0">Los precios de tu tarifario se ajustan a la empresa. Las asesorías mensuales y los servicios de precio fijo no cambian.</p>'+
+    '<div class="grid2"><div>'+lab('Tamaño')+'<select id="cotTam">'+c.tamanos.map(function(x){ return '<option value="'+x.id+'"'+(pf.tamano===x.id?' selected':'')+'>'+esc(x.n+' ('+x.d.replace(' personas trabajadoras','')+') · '+x.f+'%')+'</option>'; }).join('')+'</select></div>'+
+    '<div>'+lab('Complejidad')+'<select id="cotCom">'+c.complejidad.map(function(x){ return '<option value="'+x.id+'"'+(pf.complejidad===x.id?' selected':'')+'>'+esc(x.n+' · '+x.f+'%')+'</option>'; }).join('')+'</select></div></div>'+
+    '<p class="muted" style="font-size:12.5px;margin:6px 0 0">'+esc(k.d||'')+'</p>'+
+    '<div class="pista" style="margin-top:8px">Precios al <b>'+num(Math.round(f*1000)/10)+'%</b> del tarifario ('+esc(t.n||'')+' '+(t.f||100)+'% × complejidad '+esc((k.n||'').toLowerCase())+' '+(k.f||100)+'%).'+
+    (sug?'<br>Sugerido para esta instalación: '+esc(((c.tamanos.filter(function(x){ return x.id===sug.tamano; })[0]||{}).n||'')+', complejidad '+((c.complejidad.filter(function(x){ return x.id===sug.complejidad; })[0]||{}).n||'').toLowerCase())+'. '+esc(sug.motivo||'')+(sug.tamano!==pf.tamano||sug.complejidad!==pf.complejidad?' <button class="chip" data-x="cotsug">Usar lo sugerido</button>':''):'')+'</div></div>';
+}
 function nuevaCot(cliente){
   var T = TAR.t||{};
-  TAR.cot = {moneda:T.moneda||'CLP', fecha:hoyIso(), cliente:cliente||{}, centro:(cliente&&cliente.centro)||'', items:[], descuento:0, validezDias:T.validezDias||30, condicionesPago:T.condicionesPago||'', observaciones:T.observaciones||'', estado:'Borrador'};
+  var pfs = cliente && cliente.perfil;
+  TAR.cot = {moneda:T.moneda||'CLP', fecha:hoyIso(), cliente:cliente||{}, centro:(cliente&&cliente.centro)||'', items:[], descuento:0, validezDias:T.validezDias||30, condicionesPago:T.condicionesPago||'', observaciones:T.observaciones||'', estado:'Borrador',
+    perfil: pfs ? {tamano:pfs.tamano, complejidad:pfs.complejidad} : {tamano:'mediana', complejidad:'normal'}, anticipo: critTar().anticipo!=null ? critTar().anticipo : 40};
   TAR.sub = 'cot';
 }
 function abrirCotizacionCentro(){
@@ -6795,14 +6843,18 @@ function totCot(C){
   var T = TAR.t||{}, b = 0; (C.items||[]).forEach(function(i){ b += (numIn(i.cantidad)||0)*(numIn(i.precio)||0); });
   var d = Math.max(0, Math.min(100, numIn(C.descuento)||0)), n = b*(1-d/100), r = n*(+T.retencion||0)/100;
   if (monActual()!=='UF'){ b = Math.round(b); n = Math.round(n); r = Math.round(r); }
-  return {subtotal:b, descuento:d, bruto:n, retencion:r, liquido:n-r, tasa:+T.retencion||0};
+  var o = {subtotal:b, descuento:d, bruto:n, retencion:r, liquido:n-r, tasa:+T.retencion||0}, an = C.anticipo!=null && C.anticipo!=='' ? +C.anticipo : null;
+  if (an>0 && an<100){ var b1 = Math.round(n*an/100), b2 = n-b1, q = (+T.retencion||0)/100; o.pagos = [{pct:an, bruto:b1, liquido:Math.round(b1-b1*q)}, {pct:100-an, bruto:b2, liquido:Math.round(b2-b2*q)}]; }
+  return o;
 }
 function htmlTotCot(){
   var C = TAR.cot, t = totCot(C), uf = null;
   return (t.descuento?'<div class="fila"><span class="tx">Subtotal</span><span class="e">'+uf2(t.subtotal)+'</span></div><div class="fila"><span class="tx">Descuento '+num(t.descuento)+'%</span><span class="e">− '+uf2(t.subtotal-t.bruto)+'</span></div>':'')+
     '<div class="fila"><span class="tx"><b>Total honorarios (bruto)</b></span><span class="e"><b>'+uf2(t.bruto)+'</b>'+(uf?'<br><small class="muted">≈ '+pesosTxt(t.bruto*uf.valor)+'</small>':'')+'</span></div>'+
     '<div class="fila"><span class="tx">Retención '+num(t.tasa)+'% (la retiene la empresa)</span><span class="e">'+uf2(t.retencion)+'</span></div>'+
-    '<div class="fila"><span class="tx">Líquido a recibir</span><span class="e">'+uf2(t.liquido)+(uf?'<br><small class="muted">≈ '+pesosTxt(t.liquido*uf.valor)+'</small>':'')+'</span></div>';
+    '<div class="fila"><span class="tx">Líquido a recibir</span><span class="e">'+uf2(t.liquido)+(uf?'<br><small class="muted">≈ '+pesosTxt(t.liquido*uf.valor)+'</small>':'')+'</span></div>'+
+    (t.pagos?'<div class="fila"><span class="tx"><b>Pago 1: '+t.pagos[0].pct+'%</b><span class="m">Al aceptar la cotización · líquido '+uf2(t.pagos[0].liquido)+'</span></span><span class="e">'+uf2(t.pagos[0].bruto)+'</span></div>'+
+      '<div class="fila"><span class="tx"><b>Pago 2: '+t.pagos[1].pct+'%</b><span class="m">Al finalizar, contra entrega de la documentación · líquido '+uf2(t.pagos[1].liquido)+'</span></span><span class="e">'+uf2(t.pagos[1].bruto)+'</span></div>':'');
 }
 function renderCotEditor(){
   var C = TAR.cot, cl = C.cliente||{}, inp = function(k, t, ph, tipo){ return lab(t)+'<input type="'+(tipo||'text')+'" data-ct="'+k+'" value="'+esc((k.indexOf('cliente.')===0?cl[k.slice(8)]:C[k])||'')+'" placeholder="'+esc(ph||'')+'">'; };
@@ -6812,14 +6864,16 @@ function renderCotEditor(){
     '<div class="grid2"><div>'+inp('cliente.empresa','Entidad empleadora')+'</div><div>'+inp('cliente.rut','RUT')+'</div></div>'+
     '<div class="grid2"><div>'+inp('cliente.instalacion','Instalación o centro de trabajo')+'</div><div>'+inp('cliente.contacto','Contacto')+'</div></div>'+
     '<div class="grid2"><div>'+inp('cliente.direccion','Dirección')+'</div><div>'+inp('cliente.correo','Correo','','email')+'</div></div></div>';
+  h += htmlPerfilCot();
   h += '<div class="sec-t">Servicios</div>';
   h += (C.items||[]).length ? '<div class="filas">'+C.items.map(function(i, k){
     return '<div class="fila" style="flex-wrap:wrap;gap:6px;padding-bottom:10px"><span class="tx" style="min-width:100%"><b>'+esc(i.nombre)+'</b>'+(i.unidad?'<span class="m">'+esc(i.unidad)+'</span>':'')+'</span>'+
       '<div class="grid2" style="width:100%;grid-template-columns:1.3fr .7fr 1fr auto;align-items:end"><div><small class="muted">Modalidad</small><select data-ci="'+k+':modalidad"><option value="nuevo"'+(i.modalidad==='nuevo'?' selected':'')+'>Elaboración</option><option value="act"'+(i.modalidad==='act'?' selected':'')+'>Actualización</option><option value="libre"'+(i.modalidad==='libre'?' selected':'')+'>Especial</option></select></div>'+
       '<div><small class="muted">Cantidad</small><input type="text" inputmode="decimal" data-ci="'+k+':cantidad" value="'+esc(numOut(i.cantidad))+'"></div><div><small class="muted">Precio ('+etiqMon()+')</small><input type="text" inputmode="decimal" data-ci="'+k+':precio" value="'+esc(numOut(i.precio))+'"></div>'+
-      '<button class="chip" data-x="cotquitar:'+k+'" aria-label="Quitar" style="color:var(--int)">'+ico('borrar')+'</button></div></div>'; }).join('')+'</div>' : '<div class="empty">Agrega servicios desde tu tarifario.</div>';
+      '<button class="chip" data-x="cotquitar:'+k+'" aria-label="Quitar" style="color:var(--int)">'+ico('borrar')+'</button></div>'+(i.precioBase!=null && i.precio!==i.precioBase?'<small class="muted" style="width:100%">Precio del tarifario: '+uf2(i.precioBase)+' · ajustado a la empresa: '+uf2(i.precio)+'</small>':'')+'</div>'; }).join('')+'</div>' : '<div class="empty">Agrega servicios desde tu tarifario.</div>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px"><button class="btn sec" style="width:auto" data-x="cotagregar">'+ico('mas')+'Agregar del tarifario</button><button class="btn sec" style="width:auto" data-x="cotlibre">'+ico('mas')+'Servicio especial</button></div>';
   h += '<div class="card"><div class="grid2"><div>'+lab('Descuento (%)')+'<input type="text" inputmode="decimal" data-ct="descuento" value="'+esc(numOut(C.descuento||''))+'" placeholder="0"></div><div>'+lab('Validez (días)')+'<input type="number" min="1" data-ct="validezDias" value="'+esc(C.validezDias||30)+'"></div></div>'+
+    lab('Pago inicial (%)', 'Tu política: este % al aceptar y el resto al finalizar, contra entrega de la documentación. 0 = todo al final.')+'<input type="text" inputmode="numeric" data-ct="anticipo" value="'+esc(C.anticipo==null?'':C.anticipo)+'" placeholder="40">'+
     '<div class="filas" id="cotTot" style="margin-top:10px">'+htmlTotCot()+'</div></div>';
   h += '<div class="card">'+lab('Forma de pago')+'<textarea data-ct="condicionesPago" rows="2">'+esc(C.condicionesPago||'')+'</textarea>'+lab('Observaciones')+'<textarea data-ct="observaciones" rows="4">'+esc(C.observaciones||'')+'</textarea>'+
     '<div class="grid2"><div>'+lab('Fecha')+'<input type="date" data-ct="fecha" value="'+esc(C.fecha||hoyIso())+'"></div><div>'+lab('Estado')+'<select data-ct="estado">'+['Borrador','Enviada','Aceptada','Rechazada'].map(function(e){ return '<option'+(C.estado===e?' selected':'')+'>'+e+'</option>'; }).join('')+'</select></div></div>'+
@@ -6847,7 +6901,7 @@ function cotLibre(){
 function cotGuardar(pdf){
   var C = TAR.cot; if (!(C.items||[]).length) return toast('Agrega al menos un servicio.');
   if (!(C.cliente||{}).empresa && !(C.cliente||{}).instalacion) return toast('Escribe la entidad empleadora o la instalación.');
-  C.descuento = numIn(C.descuento)||0; C.validezDias = parseInt(C.validezDias,10)||30;
+  C.descuento = numIn(C.descuento)||0; C.validezDias = parseInt(C.validezDias,10)||30; C.anticipo = C.anticipo===''||C.anticipo==null ? critTar().anticipo : Math.max(0, Math.min(100, parseInt(C.anticipo,10)||0));
   busy(true, pdf ? 'Generando la cotización…' : 'Guardando…');
   return run('guardarCotizacion', C).then(function(c){ TAR.cot = c; if (!pdf){ busy(false); render(true); toast('Cotización N° '+c.numero+' guardada.'); return; }
     return run('emitirCotizacion', c.id, {enviar:!!($('cotMail')&&$('cotMail').checked)}).then(function(r){ busy(false); TAR.cot = r.cotizacion; render(true); mostrarDocs('Cotización N° '+c.numero, r); }); })
@@ -6925,7 +6979,9 @@ document.addEventListener('click', function(e){
   if (c==='cotvolver'){ TAR.cot = null; TAR.sub = 'lista'; return render(); }
   if (c==='cotagregar') return cotAgregar();
   if (c==='cotlibre') return cotLibre();
-  if (c==='cotadd'){ var s = TAR.t.servicios[+a[1]], m = a[2]; TAR.cot.items.push({servicioId:s.id, nombre:s.nombre, detalle:s.detalle, unidad:s.unidad, modalidad:m, cantidad:1, precio:m==='act'?s.precioAct:s.precioNuevo}); cerrarSheet(); toast('Agregado: '+s.nombre); return render(true); }
+  if (c==='cotadd'){ var s = TAR.t.servicios[+a[1]], m = a[2]; var bs = m==='act'?s.precioAct:s.precioNuevo; TAR.cot.items.push({servicioId:s.id, nombre:s.nombre, detalle:s.detalle, unidad:s.unidad, modalidad:m, cantidad:1, precioBase:bs, precio:precioCot(bs, s, TAR.cot.perfil)}); cerrarSheet(); toast('Agregado: '+s.nombre); return render(true); }
+  if (c==='cotsug'){ var sg = (TAR.cot.cliente||{}).perfil; if (sg){ TAR.cot.perfil = {tamano:sg.tamano, complejidad:sg.complejidad}; aplicarPerfilCot(); render(true); toast('Precios ajustados a lo sugerido.'); } return; }
+  if (c==='cotcrit') return abrirCriterio();
   if (c==='cotquitar'){ TAR.cot.items.splice(+a[1],1); return render(true); }
   if (c==='cotguardar') return cotGuardar(false);
   if (c==='cotpdf') return cotGuardar(true);
@@ -6945,10 +7001,11 @@ document.addEventListener('change', function(e){
   var el = e.target; if (!el || !el.dataset) return;
   if (el.id==='archTar' && el.files[0]) return tarImportar(el.files[0]);
   if (el.id==='tarRetAuto'){ var r = $('tarRet'); if (r) r.disabled = el.checked; return; }
-  if (el.id==='cotCentro' && el.value){ busy(true,'Cargando datos…'); return run('datosClienteCot', el.value).then(function(d){ busy(false); TAR.cot.cliente = Object.assign({}, TAR.cot.cliente, d); TAR.cot.centro = d.centro; render(true); }).catch(function(er){ busy(false); toast(er.message); }); }
+  if (el.id==='cotTam' || el.id==='cotCom'){ TAR.cot.perfil = TAR.cot.perfil||{}; TAR.cot.perfil[el.id==='cotTam'?'tamano':'complejidad'] = el.value; aplicarPerfilCot(); return render(true); }
+  if (el.id==='cotCentro' && el.value){ busy(true,'Cargando datos…'); return run('datosClienteCot', el.value).then(function(d){ busy(false); TAR.cot.cliente = Object.assign({}, TAR.cot.cliente, d); TAR.cot.centro = d.centro; if (d.perfil && !(TAR.cot.items||[]).length){ TAR.cot.perfil = {tamano:d.perfil.tamano, complejidad:d.perfil.complejidad}; } render(true); }).catch(function(er){ busy(false); toast(er.message); }); }
   if (el.dataset.ct!=null) return cotSet(el.dataset.ct, el.value);
   if (el.dataset.ci!=null){ var p = el.dataset.ci.split(':'), it = TAR.cot.items[+p[0]]; if (!it) return;
-    if (p[1]==='modalidad'){ it.modalidad = el.value; var s = (TAR.t.servicios||[]).filter(function(x){ return x.id===it.servicioId; })[0]; if (s && el.value!=='libre'){ var nv = el.value==='act' ? s.precioAct : s.precioNuevo; if (nv!=null) it.precio = nv; } return render(true); }
+    if (p[1]==='modalidad'){ it.modalidad = el.value; var s = (TAR.t.servicios||[]).filter(function(x){ return x.id===it.servicioId; })[0]; if (s && el.value!=='libre'){ var nv = el.value==='act' ? s.precioAct : s.precioNuevo; if (nv!=null){ it.precioBase = nv; it.precio = precioCot(nv, s, TAR.cot.perfil); } } return render(true); }
     it[p[1]] = numIn(el.value); var tt = $('cotTot'); if (tt) tt.innerHTML = htmlTotCot(); return; }
   if (el.dataset.pe!=null && PRO.sel){ var q = el.dataset.pe.split(':'), d = {id:q[1], area:PRO.area}; d[q[0]] = el.value;
     if (q[0]==='f' && el.value){ var sel = document.querySelector('[data-pe="e:'+q[1]+'"]'); if (sel && sel.value==='pend'){ d.e = 'ok'; } }
