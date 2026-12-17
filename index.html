@@ -1923,7 +1923,7 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '43.1';
+var VERSION_APP = '44.0';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -5736,7 +5736,7 @@ function manejarMapa(c, a){
 }
 
 /* ======================= v34: confianza, terreno y gestión ======================= */
-var V34 = '43';
+var V34 = '44';
 /* ---------- Cola de envíos sin señal ---------- */
 var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
 function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
@@ -5829,6 +5829,7 @@ var OPCIONES = [
   ['equipo','Equipo de la instalación','Compartir con otras personas expertas','comite','equipo compartir invitar colaborador roles acceso',1],
   ['evaluar','Evaluar puesto','Evaluación con IA desde texto o foto','evaluar','evaluar evaluacion puesto tarea foto analisis ia',1],
   ['matriz','Matriz IPER','Peligros, riesgos y medidas','matriz','matriz iper miper peligros riesgos evaluacion de riesgos',1],
+  ['arranque','Carpeta de arranque','Documentos por prioridad legal para una empresa nueva','docs','carpeta arranque inicio empresa nueva prioridad kit documentos basicos',1],
   ['karin','Ley Karin','Protocolo, procedimiento de investigación y política','escudo','ley karin 21643 acoso sexual laboral violencia protocolo procedimiento investigacion denuncia politica',1],
   ['prot','Protocolos MINSAL','Por etapa, área y paso a paso','escudo','protocolos minsal prexor ruido planesi silice tmert mmc tme psicosocial ceal uv radiacion plaguicidas hipobaria altitud citostaticos metales',1],
   ['programa','Programa de trabajo','Actividades, plazos y responsables','programa','programa plan anual actividades cronograma',1],
@@ -5864,6 +5865,7 @@ function irOpcion(id){
   }
   var tras = function(fn){ setTimeout(fn, 250); };
   switch (id){
+    case 'arranque': SV.sub = 'arr'; CARR.plan = null; return irA('serv');
     case 'tarifa': return irTarifa('tarifa');
     case 'cotlista': return irTarifa('lista');
     case 'cotnueva': TAR.cot = null; irTarifa('lista'); return tras(function(){ if (TAR.t){ nuevaCot(); render(); } else { var k = setInterval(function(){ if (TAR.t){ clearInterval(k); nuevaCot(); render(); } }, 300); setTimeout(function(){ clearInterval(k); }, 15000); } });
@@ -6101,6 +6103,7 @@ function bloqueAjustes34(){
 
 /* ---------- Aviso de novedades (una vez por versión) ---------- */
 var NOVEDADES = [
+  ['Carpeta de arranque','Servicios y levantamiento → Carpeta de arranque: crea en Drive las carpetas numeradas por prioridad legal con los documentos de la app y formatos en blanco (EPP, capacitación, reglamento, Comité Paritario), y un documento para el cliente con los servicios por prioridad.'],
   ['Ley Karin','Menú → 2. Identificar y evaluar → Ley Karin: protocolo y procedimiento compaginados (portada con registro de revisiones, índice con páginas, encabezado en cada hoja y anexos) y la política en una hoja, adaptados a cada empresa.'],
   ['Precios según la empresa','En el Tarifario → "Criterio de precios por empresa": porcentajes por tamaño (micro, pequeña, mediana, grande) y complejidad (baja, normal, alta). En cada cotización eliges el perfil (la app lo sugiere) y los precios se ajustan solos.'],
   ['Pago 40% y 60%','Las cotizaciones muestran el pago inicial al aceptar y el saldo contra entrega de la documentación, con el monto bruto y líquido de cada boleta.'],
@@ -7125,13 +7128,60 @@ function abrirCalcAct(){
 var SV = {sub:'lev', sel:null};
 function cargarServ(){ if (!online() || !cfg.centro) return; run('serviciosCentro', cfg.centro).then(function(r){ datos.serv = r; if (tab==='serv') render(true); }).catch(function(e){ datos.serv = {error:e.message}; if (tab==='serv') render(true); }); }
 var EST_LEV_COL = {ok:'ok', desact:'warn', falta:'crit', na:'neu', '':'neu'};
+/* ---------- v44: carpeta de arranque por prioridad legal ---------- */
+var CARR = {plan:null, cargando:false, corriendo:false};
+function cargarArranque(){ if (CARR.cargando || !cfg.centro) return; CARR.cargando = true; run('arranquePlan', cfg.centro).then(function(p){ CARR.cargando = false; CARR.plan = p; CARR.centro = cfg.centro; if (tab==='serv') render(true); }).catch(function(e){ CARR.cargando = false; CARR.plan = {error:e.message}; if (tab==='serv') render(true); }); }
+function renderArranque(h){
+  if (!CARR.plan || CARR.centro!==cfg.centro){ cargarArranque(); return [h+cargando(),'']; }
+  var P = CARR.plan; if (P.error) return [h+'<div class="note aviso">'+esc(P.error)+'</div>',''];
+  var est = {listo:['ok','Listo para generar'], datos:['warn','Faltan datos'], na:['neu','No aplica']};
+  h += '<p class="muted" style="margin-top:0">Crea en Drive una carpeta con subcarpetas numeradas por prioridad legal (obligación y fiscalización), con los documentos de la app y formatos en blanco, más un documento para el cliente con los servicios por prioridad.</p>';
+  if (P.carpeta) h += '<div class="card"><b>Última carpeta generada</b>'+(P.generado?'<span class="muted"> · '+fIso(P.generado)+'</span>':'')+'<div class="acts" style="margin-top:8px"><a class="chip" href="'+esc(P.carpeta)+'" target="_blank" rel="noopener">'+ico('docs')+'Abrir carpeta en Drive</a>'+(P.documento?'<a class="chip" href="'+esc(P.documento)+'" target="_blank" rel="noopener">'+ico('descargar')+'Documento para el cliente</a>':'')+'</div></div>';
+  h += '<div class="filas">'+P.items.map(function(it){ var e = est[it.estado]||est.datos;
+    return '<div class="fila"><span class="tx"><b>'+it.orden+'. '+esc(it.n)+'</b><span class="m">'+esc(it.incluye.join(' · '))+'</span>'+(it.falta?'<span class="m" style="color:var(--txt2)">'+esc(it.falta)+'</span>':'')+'<span class="m" style="font-size:11.5px">'+esc(it.ley)+'</span></span>'+
+      '<span class="e"><span class="bdg sm '+e[0]+'">'+e[1]+'</span>'+(it.pasos.length&&it.hechos?'<br><small class="muted">'+it.hechos+' de '+it.pasos.length+' hecho(s)</small>':'')+'</span></div>'; }).join('')+'</div>';
+  return [h, '<button class="btn" data-x="arrgen"'+(CARR.corriendo?' disabled':'')+'>'+ico('docs')+'Generar carpeta de arranque</button>'];
+}
+function abrirArranque(){
+  var P = CARR.plan; if (!P || P.error) return;
+  var L = P.items.filter(function(it){ return it.pasos.length; });
+  if (!L.length) return toast('Aún no hay nada listo para generar: completa los datos que faltan.', 5000);
+  abrirSheet(cabecera('Generar carpeta de arranque')+'<p class="muted" style="margin-top:0">Marca las prioridades a incluir. Cada documento se genera por separado; puede tardar varios minutos (Ley Karin es el más largo). No cierres la app mientras avanza.</p>'+
+    L.map(function(it){ return '<label class="chk"><input type="checkbox" class="arrI" value="'+it.id+'" checked> '+it.orden+'. '+esc(it.n)+' <span class="muted">('+it.pasos.length+' documento'+(it.pasos.length>1?'s':'')+')</span></label>'; }).join('')+
+    '<label class="chk"><input type="checkbox" id="arrDoc" checked> Documento para el cliente (servicios por prioridad)</label><div style="height:12px"></div><button class="btn" id="arrOk">'+ico('docs')+'Generar</button>');
+  $('arrOk').onclick = function(){
+    var ids = [].slice.call(document.querySelectorAll('.arrI')).filter(function(x){ return x.checked; }).map(function(x){ return x.value; }), doc = $('arrDoc').checked;
+    var pasos = [].concat.apply([], P.items.filter(function(it){ return ids.indexOf(it.id)>=0; }).map(function(it){ return it.pasos.map(function(p){ return {p:p, n:it.n}; }); }));
+    if (!pasos.length && !doc) return toast('Marca al menos una prioridad.');
+    cerrarSheet(); correrArranque(pasos, doc);
+  };
+}
+function correrArranque(pasos, doc){
+  CARR.corriendo = true; var i = 0, avisos = [], errores = [], tot = pasos.length + (doc?1:0);
+  var sig = function(){
+    if (i < pasos.length){ var x = pasos[i]; busy(true, 'Carpeta de arranque: '+(i+1)+' de '+tot, x.n);
+      return run('arranquePaso', cfg.centro, x.p).then(function(r){ if (r.aviso) avisos.push(x.n+': '+r.aviso); i++; sig(); }).catch(function(e){ errores.push(x.n+': '+e.message); i++; sig(); }); }
+    var fin = function(r){ busy(false); CARR.corriendo = false; CARR.plan = null; cargarArranque();
+      abrirSheet(cabecera('Carpeta de arranque lista')+'<p>'+(tot-errores.length)+' de '+tot+' documento(s) generados.</p>'+
+        '<div class="acts">'+(r&&r.carpeta?'<a class="chip" href="'+esc(r.carpeta)+'" target="_blank" rel="noopener">'+ico('docs')+'Abrir carpeta en Drive</a>':'')+(r&&r.pdf?'<a class="chip" href="'+esc(r.pdf)+'" target="_blank" rel="noopener">'+ico('descargar')+'Documento para el cliente</a>':'')+'</div>'+
+        (errores.length?'<div class="note aviso" style="margin-top:10px"><b>No se generaron:</b><br>'+errores.map(esc).join('<br>')+'</div>':'')+
+        (avisos.length?'<details class="mas-info" style="margin-top:8px"><summary>Avisos</summary><p class="muted" style="font-size:12.5px">'+avisos.map(esc).join('<br>')+'</p></details>':'')+
+        '<p class="muted" style="font-size:12.5px">Revisa, firma a mano y comparte la carpeta con la empresa desde Drive.</p>'); };
+    if (!doc) return run('arranquePlan', cfg.centro).then(function(p){ fin({carpeta:p.carpeta}); }).catch(function(){ fin(null); });
+    busy(true, 'Carpeta de arranque: '+tot+' de '+tot, 'Documento para el cliente');
+    run('arranqueDocumento', cfg.centro).then(fin).catch(function(e){ errores.push('Documento para el cliente: '+e.message); fin(null); });
+  };
+  sig();
+}
+document.addEventListener('click', function(e){ var b = e.target.closest('[data-x="arrgen"]'); if (!b) return; e.stopPropagation(); if (!CARR.corriendo) abrirArranque(); }, true);
 function renderServ(){
   if (!cfg.centro) return [sinCentro(),''];
   var h = '<div class="cab"><div><h2>Servicios y levantamiento</h2><div class="muted">Qué tiene la empresa, qué le falta, qué cotizaste y el paso a paso de cada servicio dentro de la app.</div></div></div>';
   if (!online()) return [h+sinConexionMsg(),''];
   var D = datos.serv; if (!D) return [h+cargando(),'']; if (D.error) return [h+'<div class="empty">'+esc(D.error)+'</div>',''];
   if (SV.sel){ var s = D.servicios.filter(function(x){ return x.id===SV.sel; })[0]; if (s) return renderServDetalle(s, D); SV.sel = null; }
-  h += '<div style="display:flex;gap:8px;margin:4px 0 14px">'+[['lev','Levantamiento'],['serv','Servicios ('+D.servicios.length+')']].map(function(s){ return '<button class="chip'+(SV.sub===s[0]?' on':'')+'" data-x="svsub:'+s[0]+'">'+s[1]+'</button>'; }).join('')+'</div>';
+  h += '<div style="display:flex;gap:8px;margin:4px 0 14px">'+[['lev','Levantamiento'],['serv','Servicios ('+D.servicios.length+')'],['arr','Carpeta de arranque']].map(function(s){ return '<button class="chip'+(SV.sub===s[0]?' on':'')+'" data-x="svsub:'+s[0]+'">'+s[1]+'</button>'; }).join('')+'</div>';
+  if (SV.sub==='arr') return renderArranque(h);
   if (SV.sub==='serv'){
     h += D.servicios.length ? '<div class="filas">'+D.servicios.map(function(s){ return '<div class="fila" data-x="svabrir:'+s.id+'" style="cursor:pointer"><span class="tx"><b>'+esc(s.nombre)+'</b><span class="m">'+(s.modalidad==='act'?'Actualización · ':'')+'Carpeta '+s.carpeta+': '+esc(D.carpetas[s.carpeta]||'')+' · '+s.hechos.length+' de '+s.pasos.length+' pasos</span>'+
       '<span class="prog" style="margin-top:6px"><span class="pt"><i style="width:'+s.avance+'%"></i></span></span></span><span class="e"><span class="bdg '+(s.estado==='Terminado'?'ok':s.estado==='Pausado'?'neu':'warn')+' sm">'+esc(s.estado)+'</span></span></div>'; }).join('')+'</div>'
@@ -7245,6 +7295,7 @@ function irModulo(k){
   if (k==='cotizar') return abrirCotizacionCentro();
   if (k==='prot') return irA('prot');
   if (k==='karin') return irA('karin');
+  if (k==='arranque'){ SV.sub = 'arr'; CARR.plan = null; return irA('serv'); }
   if (k==='serv') return irA('serv');
   if (k==='inicio') return irA('inicio');
   if (k==='evaluar' || k==='matriz' || k==='personal' || k==='emitir' || k==='emitidos' || k==='inv' || k==='mapa' || k==='indic' || k==='hist' || k==='comite' || k==='importar' || k==='biblio' || k==='formatos' || k==='equipo' || k==='cal') return irA(k);
