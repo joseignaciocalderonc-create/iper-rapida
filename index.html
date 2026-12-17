@@ -1922,7 +1922,7 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '39.1';
+var VERSION_APP = '40.0';
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -4228,12 +4228,20 @@ function abrirPerfil(){
     lab('Nombre y apellido')+'<input type="text" id="pfNom" value="'+esc(u.nombre||'')+'">'+lab('RUT')+'<input type="text" id="pfRut" value="'+esc(u.rut||'')+'">'+
     lab('Profesión o cargo')+'<input type="text" id="pfCar" value="'+esc(u.cargo||'')+'">'+lab('N° de registro SEREMI', 'Número de inscripción del experto/a en prevención de riesgos ante la SEREMI de Salud: letras, barra, número y -P. Por ejemplo: AB/ 1234-P.')+'<input type="text" id="pfReg" value="'+esc(u.registro||'')+'" placeholder="Ej: AB/ 1234-P" autocapitalize="characters" autocomplete="off" data-registro>'+
     lab('Teléfono')+'<input type="text" id="pfTel" inputmode="tel" value="'+esc(u.telefono||'')+'">'+
+    '<div class="sec-t" style="margin-top:18px">Tu asesoría (tarifario y cotizaciones)</div><p class="muted" style="margin-top:0;font-size:13px">Si los completas, el tarifario y las cotizaciones muestran estos datos en vez de tu correo y teléfono personales.</p>'+
+    lab('Nombre de la asesoría')+'<input type="text" id="pfAsN" value="'+esc((u.asesoria||{}).nombre||'')+'" placeholder="Opcional">'+
+    lab('RUT de la asesoría')+'<input type="text" id="pfAsR" value="'+esc((u.asesoria||{}).rut||'')+'" placeholder="Opcional">'+
+    lab('Correo de la asesoría')+'<input type="email" id="pfAsC" inputmode="email" value="'+esc((u.asesoria||{}).correo||'')+'" placeholder="Ej.: contacto@miasesoria.cl">'+
+    lab('Teléfono de la asesoría')+'<input type="text" id="pfAsT" inputmode="tel" value="'+esc((u.asesoria||{}).telefono||'')+'" placeholder="Opcional">'+
     '<label class="chk" style="margin-top:12px"><input type="checkbox" id="pfPie"'+(u.pieMarca!==false?' checked':'')+'><span>Mostrar "Elaborado con Gestión PrevFront" al pie de los documentos</span></label>'+
     '<div style="height:14px"></div><button class="btn" id="pfOk">Guardar</button>');
   $('pfOk').onclick = function(){
     var d = {nombre:$('pfNom').value.trim(), rut:$('pfRut').value.trim(), cargo:$('pfCar').value.trim(), registro:$('pfReg').value.trim(), telefono:$('pfTel').value.trim(), pieMarca:$('pfPie').checked};
     if (!rutValido(d.rut)) return toast('Revisa el RUT.');
     if (d.registro && !formatoRegistro(d.registro)) return toast(MSG_REGISTRO, 6000); d.registro = formatoRegistro(d.registro);
+    d.asesoria = {nombre:$('pfAsN').value.trim(), rut:$('pfAsR').value.trim(), correo:$('pfAsC').value.trim(), telefono:$('pfAsT').value.trim()};
+    if (d.asesoria.rut && !rutValido(d.asesoria.rut)) return toast('Revisa el RUT de la asesoría.'); if (d.asesoria.rut) d.asesoria.rut = formatoRut(d.asesoria.rut);
+    if (d.asesoria.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.asesoria.correo)) return toast('Revisa el correo de la asesoría.');
     d.rut = formatoRut(d.rut); busy(true,'Guardando…');
     run('guardarPerfil', d).then(function(){ busy(false); cerrarSheet(); refrescarConfig(); toast('Datos guardados.'); }).catch(function(e){ busy(false); toast(e.message); });
   };
@@ -5669,7 +5677,7 @@ function manejarMapa(c, a){
 }
 
 /* ======================= v34: confianza, terreno y gestión ======================= */
-var V34 = '39';
+var V34 = '40';
 /* ---------- Cola de envíos sin señal ---------- */
 var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
 function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
@@ -5743,7 +5751,7 @@ var OPCIONES = [
   ['tarifa','Tarifario y cotizaciones','Tus servicios, precios y lista de precios en PDF','precio','tarifario tarifa precios precio valores valor cobrar cobro honorarios boleta uf lista de precios servicios',0],
   ['cotnueva','Nueva cotización','Cotizar servicios a una empresa','precio','cotizacion cotizar presupuesto propuesta oferta',0],
   ['cotlista','Mis cotizaciones','Ver las cotizaciones hechas','precio','cotizaciones presupuestos enviadas aceptadas',0],
-  ['tartabla','Cargar tabla de valores 2026','Servicios referenciales convertidos a UF','docs','tabla de valores referencia chileprevencion valores 2026',0],
+  ['tartabla','Cargar tabla de valores 2026','Servicios referenciales en pesos','docs','tabla de valores referencia chileprevencion valores 2026',0],
   ['instalaciones','Mis instalaciones','Ver o cambiar de instalación','carpeta','instalaciones empresas centros cambiar empresa centro de trabajo',0],
   ['nuevainst','Registrar instalación','Agregar una empresa o centro de trabajo','mas','nueva instalacion crear empresa agregar centro registrar',0],
   ['ajustes','Cuenta y ajustes','Perfil, logo, correos y más','ajustes','cuenta ajustes configuracion perfil logo firma correo',0],
@@ -6033,9 +6041,11 @@ function bloqueAjustes34(){
 
 /* ---------- Aviso de novedades (una vez por versión) ---------- */
 var NOVEDADES = [
+  ['Valores en pesos','El tarifario y las cotizaciones nuevas quedan en pesos chilenos. Si tenías precios en UF, se pasaron una vez a pesos con la UF del día: revísalos. Las cotizaciones antiguas se mantienen en UF.'],
+  ['Datos de tu asesoría','En Ajustes → Tus datos: nombre, RUT, correo y teléfono de tu asesoría. El tarifario y las cotizaciones los muestran en vez de tu correo personal.'],
   ['Avanza con datos incompletos','Registra la empresa solo con su nombre y completa el resto después. En el Resumen y al emitir verás qué datos faltan, con un acceso directo a cada uno.'],
   ['Contratistas','Ficha con RUT de la empresa principal, faena, contrato y administrador/a de contrato. Si la contratista trabaja para otra empresa principal, regístrala como otra instalación con sus datos ya copiados.'],
-  ['Tabla de valores 2026','En el Tarifario: carga la tabla referencial convertida a UF, con precios de actualización y la gestión de cada servicio.'],
+  ['Tabla de valores 2026','En el Tarifario: carga la tabla referencial en pesos, con precios de actualización y la gestión de cada servicio.'],
   ['Servicios y levantamiento','Menú → Inicio: marca qué documentos tiene la empresa, cotiza lo que falta y sigue cada servicio paso a paso dentro de la app.'],
   ['Protocolos paso a paso','Cada etapa de los protocolos MINSAL trae su paso a paso, con acceso directo al módulo de la app donde se hace.'],
   ['Tarifario y cotizaciones','En Mis instalaciones → Tarifario: tus servicios con precio de elaboración y de actualización, observaciones, lista de precios en PDF y cotizaciones con retención de boleta de honorarios. Puedes cargar tu tarifario desde un archivo.'],
@@ -6601,10 +6611,15 @@ document.addEventListener('click', function(e){
 
 /* ======================= v37: tarifario, cotizaciones y protocolos MINSAL ======================= */
 var TAR = {sub:'tarifa', t:null, cots:null, cot:null};
-function uf2(v){ if (v==null || v==='' || isNaN(+v)) return '—'; var s = (Math.round(+v*100)/100).toFixed(2).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+s[1]+' UF'; }
+/* Moneda: pesos chilenos (las cotizaciones antiguas en UF se siguen mostrando en UF). */
+function monActual(){ return (TAR.cot && TAR.cot.moneda) || (TAR.t && TAR.t.moneda) || (datos.serv && datos.serv.moneda) || 'CLP'; }
+function uf2(v, mon){ if (v==null || v==='' || isNaN(+v)) return '—'; mon = mon || monActual();
+  if (mon!=='UF') return pesosTxt(v);
+  var s = (Math.round(+v*100)/100).toFixed(2).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+s[1]+' UF'; }
+function etiqMon(){ return monActual()==='UF' ? 'UF' : '$'; }
 function pesosTxt(v){ return '$'+String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
-function numIn(v){ var n = parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')); return isFinite(n) ? n : null; }
-function numOut(v){ return v==null || v==='' ? '' : String(v).replace('.', ','); }
+function numIn(v){ var n = parseFloat(String(v==null?'':v).replace(/[^\d,.\-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')); return isFinite(n) ? n : null; }
+function numOut(v){ if (v==null || v==='') return ''; if (monActual()!=='UF' && Math.abs(v)>=1000 && Math.round(v)===+v) return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); return String(v).replace('.', ','); }
 function cargarTarifa(){
   if (!online()) return;
   run('obtenerTarifario').then(function(t){ TAR.t = t; if (tab==='tarifa') render(true); }).catch(function(e){ TAR.t = {error:e.message}; if (tab==='tarifa') render(true); });
@@ -6633,7 +6648,6 @@ function renderTarifa(){
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn sec" style="width:auto" data-x="tarsrv:-1">'+ico('mas')+'Agregar servicio</button><button class="btn sec" style="width:auto" data-x="tarimp">'+ico('subir')+'Cargar desde archivo</button>'+
     '<button class="btn sec" style="width:auto" data-x="tartabla">'+ico('docs')+'Cargar tabla de valores 2026</button>'+(S.length?'<button class="btn sec" style="width:auto" data-x="taract">'+ico('precio')+'Precios de actualización</button>':'')+'</div>';
   h += '<input type="file" id="archTar" class="hidden" accept="'+ACEPTA_ARCH+'">';
-  var ufTxt = T.uf ? 'UF del '+fecha(T.uf.fecha)+': '+pesosTxt(T.uf.valor) : 'No se pudo obtener la UF del día: el PDF mostrará solo UF.';
   h += '<div class="card"><h3 style="margin-top:0">Condiciones y observaciones</h3>'+
     lab('Título del documento')+'<input type="text" id="tarTit" value="'+esc(T.titulo||'Tarifario de servicios')+'">'+
     lab('Observaciones', 'Aparecen al final de la lista de precios y se proponen en cada cotización.')+'<textarea id="tarObs" rows="4" placeholder="Ej.: los valores no incluyen traslados fuera de la región; las capacitaciones son para grupos de hasta 20 personas.">'+esc(T.observaciones||'')+'</textarea>'+
@@ -6641,7 +6655,7 @@ function renderTarifa(){
     '<div class="grid2"><div>'+lab('Validez (días)')+'<input type="number" min="1" max="365" id="tarVal" value="'+esc(T.validezDias||30)+'"></div><div>'+lab('Retención boleta de honorarios (%)')+
     '<input type="text" inputmode="decimal" id="tarRet" value="'+esc(numOut(T.retencion))+'"'+(T.retencionAuto!==false?' disabled':'')+'></div></div>'+
     '<label class="chk"><input type="checkbox" id="tarRetAuto"'+(T.retencionAuto!==false?' checked':'')+'> Usar la retención legal del año (2026: 15,25%; 2027: 16%; 2028: 17%)</label>'+
-    '<label class="chk"><input type="checkbox" id="tarPesos"'+(T.mostrarPesos!==false?' checked':'')+'> Mostrar el equivalente en pesos con la UF del día</label><div class="pista">'+esc(ufTxt)+'</div>'+
+    (T.convertido?'<div class="pista">Tus precios en UF se pasaron a pesos con la UF de '+pesosTxt(T.convertido.valor)+'. Revísalos.</div>':'')+
     '<div style="height:10px"></div><button class="btn sec" data-x="tarcond">Guardar condiciones</button></div>';
   return [h, S.length ? '<button class="btn" data-x="tarpdf">'+ico('descargar')+'Generar PDF del tarifario</button>' : ''];
 }
@@ -6657,7 +6671,7 @@ function abrirServicio(i){
     lab('Categoría')+'<input type="text" id="tsC" list="tsCats" value="'+esc(s.categoria||'')+'"><datalist id="tsCats">'+cats.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist>'+
     lab('Detalle o alcance (opcional)')+'<textarea id="tsD" rows="3" placeholder="Qué incluye el servicio">'+esc(s.detalle||'')+'</textarea>'+
     lab('Unidad')+'<input type="text" id="tsU" list="tsUnis" value="'+esc(s.unidad||'')+'"><datalist id="tsUnis">'+['por servicio','por instalación','por empresa','por mes','por hora','por visita','por persona','por charla','por puesto de trabajo','por documento'].map(function(u){ return '<option value="'+u+'">'; }).join('')+'</datalist>'+
-    '<div class="grid2"><div>'+lab('Precio de elaboración (UF)')+'<input type="text" inputmode="decimal" id="tsP" value="'+esc(numOut(s.precioNuevo))+'" placeholder="0,00"></div><div>'+lab('Precio de actualización (UF)', 'Déjalo vacío si el servicio no tiene actualización.')+'<input type="text" inputmode="decimal" id="tsA" value="'+esc(numOut(s.precioAct))+'" placeholder="No aplica"></div></div>'+
+    '<div class="grid2"><div>'+lab('Precio de elaboración ('+etiqMon()+')')+'<input type="text" inputmode="numeric" id="tsP" value="'+esc(numOut(s.precioNuevo))+'" placeholder="Ej.: 540.000"></div><div>'+lab('Precio de actualización ('+etiqMon()+')', 'Déjalo vacío si el servicio no tiene actualización.')+'<input type="text" inputmode="numeric" id="tsA" value="'+esc(numOut(s.precioAct))+'" placeholder="No aplica"></div></div>'+
     lab('Nota (opcional, sale en el PDF)')+'<input type="text" id="tsNo" value="'+esc(s.nota||'')+'" placeholder="Ej.: más traslado fuera de la ciudad">'+
     lab('Gestión en la app', 'El paso a paso que se usa cuando cotizas y realizas este servicio en una instalación.')+'<select id="tsG"><option value="">Sin gestión asociada</option>'+(T.gestiones||[]).map(function(g){ return '<option value="'+g.id+'"'+(s.gestion===g.id?' selected':'')+'>'+esc(g.nombre)+'</option>'; }).join('')+'</select>'+
     (s.ref?'<div class="pista">'+esc(s.ref)+'</div>':'')+
@@ -6705,14 +6719,14 @@ function tarImportar(file){
 var EST_COT = {Borrador:'neu', Enviada:'blue', Aceptada:'ok', Rechazada:'crit'};
 function renderCotLista(h){
   var L = TAR.cots; if (!L) return [h+cargando(),''];
-  h += L.length ? '<div class="filas">'+L.map(function(c){ return '<div class="fila" data-x="cotabrir:'+esc(c.id)+'" style="cursor:pointer"><span class="tx"><b>N° '+esc(c.numero)+' · '+esc(c.cliente)+'</b><span class="m">'+fecha(c.fecha+'T12:00:00')+' · '+uf2(c.total)+'</span></span>'+
+  h += L.length ? '<div class="filas">'+L.map(function(c){ return '<div class="fila" data-x="cotabrir:'+esc(c.id)+'" style="cursor:pointer"><span class="tx"><b>N° '+esc(c.numero)+' · '+esc(c.cliente)+'</b><span class="m">'+fecha(c.fecha+'T12:00:00')+' · '+uf2(c.total, c.moneda)+'</span></span>'+
     '<span class="e"><span class="bdg '+(EST_COT[c.estado]||'neu')+' sm">'+esc(c.estado)+'</span></span></div>'; }).join('')+'</div>' : '<div class="empty">Aún no tienes cotizaciones.</div>';
   var cs = SRV.centros||[];
   return [h, '<button class="btn" data-x="cotnueva">'+ico('mas')+'Nueva cotización</button>'];
 }
 function nuevaCot(cliente){
   var T = TAR.t||{};
-  TAR.cot = {fecha:hoyIso(), cliente:cliente||{}, centro:(cliente&&cliente.centro)||'', items:[], descuento:0, validezDias:T.validezDias||30, condicionesPago:T.condicionesPago||'', observaciones:T.observaciones||'', estado:'Borrador'};
+  TAR.cot = {moneda:T.moneda||'CLP', fecha:hoyIso(), cliente:cliente||{}, centro:(cliente&&cliente.centro)||'', items:[], descuento:0, validezDias:T.validezDias||30, condicionesPago:T.condicionesPago||'', observaciones:T.observaciones||'', estado:'Borrador'};
   TAR.sub = 'cot';
 }
 function abrirCotizacionCentro(){
@@ -6724,10 +6738,11 @@ function abrirCotizacionCentro(){
 function totCot(C){
   var T = TAR.t||{}, b = 0; (C.items||[]).forEach(function(i){ b += (numIn(i.cantidad)||0)*(numIn(i.precio)||0); });
   var d = Math.max(0, Math.min(100, numIn(C.descuento)||0)), n = b*(1-d/100), r = n*(+T.retencion||0)/100;
+  if (monActual()!=='UF'){ b = Math.round(b); n = Math.round(n); r = Math.round(r); }
   return {subtotal:b, descuento:d, bruto:n, retencion:r, liquido:n-r, tasa:+T.retencion||0};
 }
 function htmlTotCot(){
-  var C = TAR.cot, t = totCot(C), uf = TAR.t && TAR.t.mostrarPesos!==false ? TAR.t.uf : null;
+  var C = TAR.cot, t = totCot(C), uf = null;
   return (t.descuento?'<div class="fila"><span class="tx">Subtotal</span><span class="e">'+uf2(t.subtotal)+'</span></div><div class="fila"><span class="tx">Descuento '+num(t.descuento)+'%</span><span class="e">− '+uf2(t.subtotal-t.bruto)+'</span></div>':'')+
     '<div class="fila"><span class="tx"><b>Total honorarios (bruto)</b></span><span class="e"><b>'+uf2(t.bruto)+'</b>'+(uf?'<br><small class="muted">≈ '+pesosTxt(t.bruto*uf.valor)+'</small>':'')+'</span></div>'+
     '<div class="fila"><span class="tx">Retención '+num(t.tasa)+'% (la retiene la empresa)</span><span class="e">'+uf2(t.retencion)+'</span></div>'+
@@ -6735,7 +6750,7 @@ function htmlTotCot(){
 }
 function renderCotEditor(){
   var C = TAR.cot, cl = C.cliente||{}, inp = function(k, t, ph, tipo){ return lab(t)+'<input type="'+(tipo||'text')+'" data-ct="'+k+'" value="'+esc((k.indexOf('cliente.')===0?cl[k.slice(8)]:C[k])||'')+'" placeholder="'+esc(ph||'')+'">'; };
-  var h = '<div class="cab"><div><h2>'+(C.id?'Cotización N° '+esc(C.numero):'Nueva cotización')+'</h2><div class="muted">Valores en UF, por boleta de honorarios.</div></div></div>';
+  var h = '<div class="cab"><div><h2>'+(C.id?'Cotización N° '+esc(C.numero):'Nueva cotización')+'</h2><div class="muted">Valores '+(monActual()==='UF'?'en UF':'en pesos')+', por boleta de honorarios.</div></div></div>';
   var cs = SRV.centros||[];
   h += '<div class="card"><h3 style="margin-top:0">Cliente</h3>'+(cs.length?lab('Tomar los datos de una instalación')+'<select id="cotCentro"><option value="">— Elegir —</option>'+cs.map(function(c){ return '<option value="'+esc(c.id)+'"'+(C.centro===c.id?' selected':'')+'>'+esc(c.razonSocial+' · '+c.nombre)+'</option>'; }).join('')+'</select>':'')+
     '<div class="grid2"><div>'+inp('cliente.empresa','Entidad empleadora')+'</div><div>'+inp('cliente.rut','RUT')+'</div></div>'+
@@ -6745,7 +6760,7 @@ function renderCotEditor(){
   h += (C.items||[]).length ? '<div class="filas">'+C.items.map(function(i, k){
     return '<div class="fila" style="flex-wrap:wrap;gap:6px;padding-bottom:10px"><span class="tx" style="min-width:100%"><b>'+esc(i.nombre)+'</b>'+(i.unidad?'<span class="m">'+esc(i.unidad)+'</span>':'')+'</span>'+
       '<div class="grid2" style="width:100%;grid-template-columns:1.3fr .7fr 1fr auto;align-items:end"><div><small class="muted">Modalidad</small><select data-ci="'+k+':modalidad"><option value="nuevo"'+(i.modalidad==='nuevo'?' selected':'')+'>Elaboración</option><option value="act"'+(i.modalidad==='act'?' selected':'')+'>Actualización</option><option value="libre"'+(i.modalidad==='libre'?' selected':'')+'>Especial</option></select></div>'+
-      '<div><small class="muted">Cantidad</small><input type="text" inputmode="decimal" data-ci="'+k+':cantidad" value="'+esc(numOut(i.cantidad))+'"></div><div><small class="muted">Precio (UF)</small><input type="text" inputmode="decimal" data-ci="'+k+':precio" value="'+esc(numOut(i.precio))+'"></div>'+
+      '<div><small class="muted">Cantidad</small><input type="text" inputmode="decimal" data-ci="'+k+':cantidad" value="'+esc(numOut(i.cantidad))+'"></div><div><small class="muted">Precio ('+etiqMon()+')</small><input type="text" inputmode="decimal" data-ci="'+k+':precio" value="'+esc(numOut(i.precio))+'"></div>'+
       '<button class="chip" data-x="cotquitar:'+k+'" aria-label="Quitar" style="color:var(--int)">'+ico('borrar')+'</button></div></div>'; }).join('')+'</div>' : '<div class="empty">Agrega servicios desde tu tarifario.</div>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px"><button class="btn sec" style="width:auto" data-x="cotagregar">'+ico('mas')+'Agregar del tarifario</button><button class="btn sec" style="width:auto" data-x="cotlibre">'+ico('mas')+'Servicio especial</button></div>';
   h += '<div class="card"><div class="grid2"><div>'+lab('Descuento (%)')+'<input type="text" inputmode="decimal" data-ct="descuento" value="'+esc(numOut(C.descuento||''))+'" placeholder="0"></div><div>'+lab('Validez (días)')+'<input type="number" min="1" data-ct="validezDias" value="'+esc(C.validezDias||30)+'"></div></div>'+
@@ -6770,7 +6785,7 @@ function cotAgregar(){
 }
 function cotLibre(){
   abrirSheet(cabecera('Servicio especial')+lab('Nombre')+'<input type="text" id="clN">'+lab('Detalle (opcional)')+'<textarea id="clD" rows="2"></textarea>'+
-    '<div class="grid2"><div>'+lab('Cantidad')+'<input type="text" inputmode="decimal" id="clC" value="1"></div><div>'+lab('Precio unitario (UF)')+'<input type="text" inputmode="decimal" id="clP"></div></div><div style="height:10px"></div><button class="btn" id="clOk">Agregar</button>');
+    '<div class="grid2"><div>'+lab('Cantidad')+'<input type="text" inputmode="decimal" id="clC" value="1"></div><div>'+lab('Precio unitario ('+etiqMon()+')')+'<input type="text" inputmode="decimal" id="clP"></div></div><div style="height:10px"></div><button class="btn" id="clOk">Agregar</button>');
   $('clOk').onclick = function(){ var n = $('clN').value.trim(); if (!n) return toast('Escribe el nombre.'); TAR.cot.items.push({nombre:n, detalle:$('clD').value.trim(), unidad:'', modalidad:'libre', cantidad:numIn($('clC').value)||1, precio:numIn($('clP').value)||0}); cerrarSheet(); render(true); };
 }
 function cotGuardar(pdf){
@@ -6844,7 +6859,7 @@ document.addEventListener('click', function(e){
   if (c==='tarsrv') return abrirServicio(+a[1]);
   if (c==='tarsub_up' || c==='tarsub_dn'){ var S = TAR.t.servicios, i = +a[1], j = c==='tarsub_up' ? i-1 : i+1; if (j<0 || j>=S.length) return; var x = S[i]; S[i] = S[j]; S[j] = x; return guardarServicios(); }
   if (c==='tarimp'){ var f = $('archTar'); f.value = ''; return f.click(); }
-  if (c==='tarcond'){ var d = {titulo:$('tarTit').value, observaciones:$('tarObs').value, condicionesPago:$('tarPago').value, validezDias:$('tarVal').value, retencionAuto:$('tarRetAuto').checked, retencion:$('tarRet').value, mostrarPesos:$('tarPesos').checked};
+  if (c==='tarcond'){ var d = {titulo:$('tarTit').value, observaciones:$('tarObs').value, condicionesPago:$('tarPago').value, validezDias:$('tarVal').value, retencionAuto:$('tarRetAuto').checked, retencion:$('tarRet').value};
     busy(true,'Guardando…'); return run('guardarTarifario', d).then(function(t){ busy(false); TAR.t = t; render(true); toast('Condiciones guardadas.'); }).catch(function(er){ busy(false); toast(er.message); }); }
   if (c==='tarpdf'){ abrirSheet(cabecera('Lista de precios en PDF')+'<p class="muted" style="margin-top:0">Con todos los servicios visibles, sus precios de elaboración y actualización, las condiciones y las observaciones.</p><label class="chk"><input type="checkbox" id="tpMail"> Enviar también a mi correo</label><div style="height:12px"></div><button class="btn" id="tpOk">'+ico('descargar')+'Generar PDF y Word</button>');
     $('tpOk').onclick = function(){ var en = $('tpMail').checked; busy(true,'Generando el tarifario…'); run('emitirTarifario', {enviar:en}).then(function(r){ busy(false); mostrarDocs('Tarifario listo', r); var p = document.querySelector('#sheet p.muted:last-of-type'); if (p) p.textContent = 'Quedó guardado en Drive, en la carpeta "Tarifarios y cotizaciones".'+(r.enviadoA?' También se envió a '+r.enviadoA+'.':''); }).catch(function(er){ busy(false); toast(er.message); }); };
@@ -6892,13 +6907,13 @@ var MOD_TXT = {ficha:'Ficha', personal:'Nómina', evaluar:'Evaluar puesto', matr
   emitir:'Emitir', insp:'Inspecciones', obs:'Observaciones', formatos:'Formatos', inv:'Investigaciones', indic:'Indicadores', comite:'Comité Paritario', biblio:'Biblioteca', emitidos:'Emitidos', importar:'Importar', inicio:'Inicio'};
 function chipModulo(mod, pref){ return mod && MOD_TXT[mod] ? '<button class="chip" style="padding:4px 10px;font-size:12px" data-x="'+pref+'ir:'+mod+'">'+esc(MOD_TXT[mod])+' '+ico('chev')+'</button>' : ''; }
 function abrirTablaRef(){
-  abrirSheet(cabecera('Cargar la tabla de valores 2026')+'<p class="muted" style="margin-top:0">Se agregan los servicios de la tabla referencial (documentos, Ley Karin, formatos, planes, asesorías y capacitaciones), convertidos de pesos a UF con la UF del día. Las capacitaciones quedan sin valor y ocultas en el PDF hasta que pongas tu precio.</p>'+
+  abrirSheet(cabecera('Cargar la tabla de valores 2026')+'<p class="muted" style="margin-top:0">Se agregan los servicios de la tabla referencial (documentos, Ley Karin, formatos, planes, asesorías y capacitaciones), en pesos chilenos. Las capacitaciones quedan sin valor y ocultas en el PDF hasta que pongas tu precio.</p>'+
     lab('Precio a usar del rango')+'<select id="trPre"><option value="min">Mínimo del rango</option><option value="medio" selected>Punto medio del rango</option><option value="max">Máximo del rango</option></select>'+
     lab('Precio de actualización (% del precio de elaboración)', 'Solo en documentos y formatos que se actualizan. Puedes cambiarlo después.')+'<input type="text" inputmode="decimal" id="trPct" value="50">'+
     ((TAR.t.servicios||[]).length?'<label class="chk"><input type="checkbox" id="trRep"> Reemplazar mis servicios actuales (si no, se agregan los que faltan)</label>':'')+
     '<div style="height:12px"></div><button class="btn" id="trOk">Cargar la tabla</button>');
   $('trOk').onclick = function(){ var d = {precio:$('trPre').value, pctAct:$('trPct').value, modo:$('trRep')&&$('trRep').checked?'reemplazar':'agregar'}; cerrarSheet(); busy(true,'Cargando la tabla…','Se convierten los valores a UF');
-    run('cargarTablaReferencia', d).then(function(t){ busy(false); TAR.t = t; render(); toast(t.agregados+' servicio(s) agregados con la UF de '+pesosTxt(t.ufUsada.valor)+'.', 6000); }).catch(function(e){ busy(false); toast(e.message, 7000); }); };
+    run('cargarTablaReferencia', d).then(function(t){ busy(false); TAR.t = t; render(); toast(t.agregados+' servicio(s) agregados en pesos.', 6000); }).catch(function(e){ busy(false); toast(e.message, 7000); }); };
 }
 function abrirCalcAct(){
   var cats = (TAR.t.servicios||[]).map(function(s){ return s.categoria; }).filter(function(v, i, a){ return v && a.indexOf(v)===i; });
@@ -8026,7 +8041,7 @@ var Demo = (function(){
     revisarDocumentos: function(c, ids, mods){ return {empresa:[], personas:(ids||[]).map(function(i){ return {id:i, nombre:'', puesto:'', bloqueos:[], avisos:[]}; }), listas:(ids||[]).length}; },
     listarDocumentos: function(){ return []; },
     listarInvestigaciones: function(){ return []; },
-    obtenerTarifario: function(){ return {titulo:'Tarifario de servicios', servicios:[{id:'d1', categoria:'Documentos D.S. N° 44', nombre:'Matriz IPER', unidad:'por instalación', precioNuevo:6, precioAct:3, activo:true}], categorias:['Asesoría','Documentos D.S. N° 44','Capacitaciones','Otros'], observaciones:'', validezDias:30, retencion:15.25, retencionAuto:true, mostrarPesos:false, uf:null}; },
+    obtenerTarifario: function(){ return {titulo:'Tarifario de servicios', servicios:[{id:'d1', categoria:'Documentos base D.S. N° 44', nombre:'Matriz IPER', unidad:'por instalación', precioNuevo:240000, precioAct:120000, activo:true}], categorias:['Asesoría','Documentos base D.S. N° 44','Capacitaciones','Otros'], observaciones:'', validezDias:30, retencion:15.25, retencionAuto:true, moneda:'CLP', uf:null}; },
     guardarTarifario: function(d){ throw new Error('En la demostración no se guardan cambios del tarifario.'); },
     listarCotizaciones: function(){ return []; },
     protocolosMinsal: function(){ throw new Error('Los protocolos MINSAL se usan con tu cuenta.'); },
