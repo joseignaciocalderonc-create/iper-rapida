@@ -1923,7 +1923,8 @@ document.addEventListener('focusout', function(e){
   var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-registro')) return;
   var f = formatoRegistro(el.value); if (f) el.value = f;
 });
-var VERSION_APP = '44.0';
+var VERSION_APP = '1.0.1';
+var API_REQ = 46; // número interno: el servidor debe ser igual o mayor
 /* SERVIDOR: pega aquí la URL de tu servidor (Apps Script, termina en /exec). Así cualquier persona puede crear su cuenta sin enlaces especiales. */
 var SERVIDOR = 'https://script.google.com/macros/s/AKfycbxlDbd2I8NY714NgEYDDx3aTS6jIalJ_WJBjrhWpb-VAZFDdPc3VdHcmPbSWslpy0mL/exec';
 /* Íconos de línea (24×24, trazo 2, un solo estilo en toda la app; geometría al estilo Lucide). Un ícono = un concepto. */
@@ -2559,7 +2560,7 @@ function render(keepScroll){
   document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===tab); });
   $('btnAjustes').classList.toggle('on', tab==='ajustes');
   var r = tab==='acceso'?[renderAcceso(),'']:tab==='centros'?renderCentros():tab==='inicio'?renderInicio():tab==='evaluar'?renderNueva():tab==='matriz'?renderMatriz():tab==='medidas'?renderMedidas():tab==='personal'?renderPersonal():tab==='emitir'?renderEmitir():tab==='emitidos'?renderEmitidos():tab==='inv'?renderInv():tab==='mapa'?renderMapa():tab==='indic'?renderIndic():tab==='hist'?renderHist():tab==='comite'?renderComite():tab==='importar'?renderImportar():tab==='biblio'?renderBiblio():tab==='formatos'?renderFormatos():tab==='equipo'?renderEquipo():tab==='cal'?renderCal():tab==='prot'?renderProt():tab==='karin'?renderKarin():tab==='serv'?renderServ():tab==='tarifa'?renderTarifa():tab==='admin'?renderAdmin():[renderAjustes(),''];
-  $('app').innerHTML = (enDemo() && tab!=='acceso' ? bannerDemo() : '') + r[0];
+  $('app').innerHTML = (enDemo() && tab!=='acceso' ? bannerDemo() : '') + bannerRapido() + r[0];
   $('barIn').innerHTML = r[1]; $('bar').classList.toggle('hidden', !r[1]);
   pintarCabecera(); pintarMenu();
   if (!keepScroll) window.scrollTo(0,0);
@@ -2627,14 +2628,69 @@ function sinConexionMsg(){ return '<div class="empty">Sin conexión. Puedes segu
 
 /* ======================= Mis centros (carpetas) ======================= */
 function puedeCrearCentro(){ var u = SRV.usuario; if (u && u.tipo==='cuenta') return true; return puede('validador') && (!u || u.todosLosCentros!==false); }
+/* ---------- v45: documentos sin instalación (trabajo rápido) ---------- */
+var RAP_DOCS = [['evaluar','Matriz IPER','Evalúa puestos y genera la matriz'],['emitir','IRL, reglamento, PTS y EPP','Documentos por persona trabajadora'],['karin','Ley Karin','Protocolo, procedimiento y política'],['prot','Protocolos MINSAL','Estado por etapa'],['arranque','Carpeta de arranque','Todo por prioridad legal'],['inicio','Otro','Ir al resumen y elegir desde el menú']];
+function esRapido(id){ var c = centroInfo(id||cfg.centro); return !!(c && c.rapido); }
+function abrirRapido(){
+  if (!online()) return toast('Necesitas conexión para crear el trabajo.');
+  abrirSheet(cabecera('Documentos sin instalación')+'<p class="muted" style="margin-top:0">La app crea un <b>trabajo rápido</b> con los datos mínimos de la empresa para que los documentos salgan completos. No aparece entre tus instalaciones: queda en "Trabajos rápidos", y si después asesoras a la empresa, lo conviertes en instalación sin perder nada.</p>'+
+    lab('Razón social de la empresa')+'<input type="text" id="raRS" placeholder="Razón social">'+
+    '<div class="grid2"><div>'+lab('RUT de la empresa (opcional)')+'<input type="text" id="raRut" placeholder="76.123.456-7"></div><div>'+lab('Lugar o faena (opcional)')+'<input type="text" id="raNom" placeholder="Lugar o faena"></div></div>'+
+    '<div class="grid2"><div>'+lab('Comuna (opcional)')+'<input type="text" id="raCom" placeholder="Comuna"></div><div>'+lab('N° de personas (opcional)')+'<input type="number" min="0" id="raN" placeholder="0"></div></div>'+
+    lab('Organismo administrador (opcional)')+'<select id="raOrg"><option value="">Sin indicar</option>'+ORGANISMOS.map(function(o){ return '<option>'+esc(o)+'</option>'; }).join('')+'</select>'+
+    lab('Representante legal (opcional)')+'<input type="text" id="raRep" placeholder="Nombre">'+
+    '<div class="sec-t">¿Qué necesitas?</div><div class="filas">'+RAP_DOCS.map(function(d, i){ return '<label class="fila" style="cursor:pointer"><span class="tx"><b>'+esc(d[1])+'</b><span class="m">'+esc(d[2])+'</span></span><span class="e"><input type="radio" name="raDoc" value="'+d[0]+'"'+(i===0?' checked':'')+'></span></label>'; }).join('')+'</div>'+
+    '<div style="height:12px"></div><button class="btn" id="raOk">'+ico('docs')+'Comenzar</button>');
+  $('raOk').onclick = function(){
+    var rs = $('raRS').value.trim(); if (!rs) return toast('Escribe la razón social de la empresa.');
+    var dest = (document.querySelector('input[name=raDoc]:checked')||{}).value || 'inicio', n = parseInt($('raN').value,10);
+    var d = {rapido:true, razonSocial:rs, rutEmpresa:$('raRut').value.trim(), nombre:$('raNom').value.trim(), direccion:'', ficha:{comuna:$('raCom').value.trim(), organismo:$('raOrg').value, representanteLegal:$('raRep').value.trim()}};
+    if (n>0) d.ficha.nTotal = String(n);
+    cerrarSheet(); busy(true,'Creando el trabajo…');
+    run('guardarCentro', d).then(function(r){ busy(false); SRV.centros = r.centros; if (dest!=='inicio') PEND_MOD = dest; elegirCentro(r.id); toast('Listo. Los documentos saldrán a nombre de '+rs+'.', 4000); }).catch(function(e){ busy(false); toast(e.message, 6000); });
+  };
+}
+function convertirRapido(id){
+  var c = centroInfo(id); if (!c) return;
+  abrirSheet(cabecera('Convertir en instalación')+'<p class="muted" style="margin-top:0">El trabajo pasa a tus instalaciones con todo lo que hiciste (matriz, documentos, personas). Ponle el nombre del centro de trabajo.</p>'+
+    lab('Nombre de la instalación')+'<input type="text" id="rcNom" value="'+esc(/^Trabajo rápido/.test(c.nombre)?'':c.nombre)+'" placeholder="Nombre del centro de trabajo"><div style="height:12px"></div><button class="btn" id="rcOk">Convertir</button>');
+  $('rcOk').onclick = function(){ var nm = $('rcNom').value.trim(); if (!nm) return toast('Escribe el nombre de la instalación.');
+    cerrarSheet(); busy(true,'Convirtiendo…');
+    run('guardarCentro', {id:c.id, rapido:false, razonSocial:c.razonSocial, nombre:nm, direccion:c.direccion||'', rutEmpresa:c.rutEmpresa||''}).then(function(r){ busy(false); SRV.centros = r.centros; render(true); pintarMenu(); toast('Ahora es una instalación. Completa su ficha cuando puedas.', 5000); }).catch(function(e){ busy(false); toast(e.message, 6000); }); };
+}
+function descartarRapido(id){
+  var c = centroInfo(id); if (!c) return;
+  if (!confirm('¿Eliminar el trabajo rápido de '+c.razonSocial+'? Se borran sus datos de la app; los documentos ya generados quedan en tu Drive.')) return;
+  busy(true,'Eliminando…');
+  run('eliminarCentro', c.id, 'ELIMINAR').then(function(r){ busy(false); SRV.centros = r.centros; if (cfg.centro===c.id){ cfg.centro = ''; save('iper_cfg', cfg); irA('centros'); } else render(true); toast('Trabajo eliminado.'); }).catch(function(e){ busy(false); toast(e.message, 6000); });
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-x^="rap"],[data-x="cotir"]'); if (!b) return; var a = b.dataset.x.split(':');
+  if (a[0]==='rapnuevo'){ e.stopPropagation(); return abrirRapido(); }
+  if (a[0]==='rapconv'){ e.stopPropagation(); return convertirRapido(a[1]); }
+  if (a[0]==='rapdel'){ e.stopPropagation(); return descartarRapido(a[1]); }
+  if (a[0]==='cotir'){ e.stopPropagation(); return irTarifa('lista'); }
+}, true);
+function bannerRapido(){
+  if (TABS_CENTRO.indexOf(tab)<0 || !cfg.centro || !esRapido()) return '';
+  return '<div class="note" style="margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>Trabajo rápido</b> · '+esc((centroInfo(cfg.centro)||{}).razonSocial||'')+'. No está entre tus instalaciones.</span><button class="chip" data-x="rapconv:'+esc(cfg.centro)+'">Convertir en instalación</button></div>';
+}
 function renderCentros(){
   var L = SRV.centros||[], nom = nombreCorto(), h = '';
   h += '<h2>Mis instalaciones</h2><p class="sub">'+(nom?'Hola, '+esc(nom)+'. ':'')+'Cada instalación tiene su propia ficha, matriz de riesgos y medidas.</p>';
-  if (SRV.usuario) h += '<div class="list" style="margin-bottom:16px"><button class="li" data-x="tarir"><span class="fi">'+ico('precio')+'</span><span class="tx"><b>Tarifario y cotizaciones</b><span>Tus servicios y precios, la lista de precios en PDF y tus cotizaciones. No depende de ninguna instalación.</span></span><span class="chev">'+ico('chev')+'</span></button></div>';
+  if (SRV.usuario) h += '<div class="list" style="margin-bottom:16px">'+
+    (puedeCrearCentro()?'<button class="li" data-x="rapnuevo"><span class="fi">'+ico('docs')+'</span><span class="tx"><b>Documentos sin instalación</b><span>Una matriz, IRL, Ley Karin u otro documento para una empresa, sin registrarla como instalación.</span></span><span class="chev">'+ico('chev')+'</span></button>':'')+
+    '<button class="li" data-x="tarir"><span class="fi">'+ico('precio')+'</span><span class="tx"><b>Tarifario</b><span>Tus servicios y precios, y la lista de precios en PDF.</span></span><span class="chev">'+ico('chev')+'</span></button>'+
+    '<button class="li" data-x="cotir"><span class="fi">'+ico('precio')+'</span><span class="tx"><b>Cotizaciones</b><span>Tus cotizaciones a cada empresa.</span></span><span class="chev">'+ico('chev')+'</span></button></div>';
   var cola = listaBorradores().filter(function(b){return b.enCola;});
   if (cola.length) h += '<div class="note aviso" style="margin-bottom:14px"><b>'+cola.length+'</b> evaluación(es) esperan conexión para analizarse.'+
     (navigator.onLine?'<div style="height:8px"></div><button class="btn sec" id="btnCola">Analizar ahora</button>':'')+'</div>';
+  var LR = L.filter(function(c){ return c.rapido; }); L = L.filter(function(c){ return !c.rapido; });
+  if (LR.length) h += '<div class="grp">Trabajos rápidos (sin instalación)</div><div class="list" style="margin-bottom:12px">'+LR.map(function(c){
+    return '<div class="li" style="cursor:default;flex-wrap:wrap;row-gap:8px"><span class="fi">'+ico('docs')+'</span><span class="tx" style="flex:1 1 60%;min-width:180px"><b>'+esc(c.razonSocial)+'</b><span>'+esc(c.nombre+(c.tareas?' · '+c.tareas+(c.tareas===1?' tarea':' tareas'):''))+'</span></span>'+
+      '<span class="acts" style="flex-wrap:nowrap;margin-left:auto"><button class="chip" data-abrirc="'+esc(c.id)+'">Abrir</button><button class="chip" data-x="rapconv:'+esc(c.id)+'">Convertir</button><button class="chip" data-x="rapdel:'+esc(c.id)+'" style="color:var(--int)">'+ico('borrar')+'</button></span></div>'; }).join('')+'</div>';
   if (!L.length){
+    if (LR.length) return [h+'<div class="empty">Aún no tienes instalaciones registradas.</div>', puedeCrearCentro() ? '<button class="btn sec" id="btnNuevoCentro">'+ico('mas')+'Registrar instalación</button>' : ''];
     return [h+'<div class="card" style="text-align:center;padding:30px 20px"><div class="okbig">'+ico('carpeta')+'</div><h3>Antes de comenzar, registra la instalación que asesorarás</h3>'+
       '<p class="muted" style="margin:0 0 16px">Una instalación es un centro de trabajo de una empresa. Cada instalación tiene su propia ficha, matriz de riesgos y medidas. Si asesoras otra, la registras aparte con sus datos.</p>'+
       (puedeCrearCentro()?'<button class="btn" id="btnNuevoCentro">'+ico('mas')+'Registrar instalación</button>':'<p class="muted">Pide a quien administra la app que te dé acceso a una instalación.</p>')+'</div>',''];
@@ -2657,7 +2713,7 @@ function renderCentros(){
         (enCurso?'<span class="st st-Revisada">'+enCurso+' en curso</span>':'')+'<span class="chev">'+ico('chev')+'</span></button>';
     }).join('')+'</div>';
   }).join('') || '<div class="empty">Ninguna instalación coincide con la búsqueda.</div>';
-  h += avisoServidor() + '<p class="muted" style="text-align:center;font-size:12px;margin-top:18px">Versión de la app: '+VERSION_APP+(SRV.version?' · servidor: '+SRV.version:'')+'</p>';
+  h += avisoServidor() + '<p class="muted" style="text-align:center;font-size:12px;margin-top:18px">Versión de la app: '+VERSION_APP+(SRV.version?' · servidor: '+(SRV.etiqueta||('v'+SRV.version)):'')+'</p>';
   return [h, puedeCrearCentro() ? '<button class="btn sec" id="btnNuevoCentro">'+ico('mas')+'Registrar instalación</button>' : ''];
 }
 
@@ -3913,7 +3969,7 @@ function renderAjustes(){
   if (modo()!=='demo') h += bloqueAjustes34();
   h += '<div class="list" style="margin-top:14px"><button class="li" id="btnPrivacidad"><span class="tx"><b>Privacidad y uso de datos</b></span><span class="chev">'+ico('chev')+'</span></button>'+
     '<button class="li" onclick="abrirCriterios()"><span class="tx"><b>Criterios de valoración</b></span><span class="chev">'+ico('chev')+'</span></button></div>'+
-    '<p class="muted" style="text-align:center;margin:6px 0 0">Gestión PrevFront, versión '+VERSION_APP+(SRV.version?' (servidor v'+SRV.version+')':'')+'</p>';
+    '<p class="muted" style="text-align:center;margin:6px 0 0">Gestión PrevFront, versión '+VERSION_APP+(SRV.version?' (servidor '+(SRV.etiqueta||('v'+SRV.version))+')':'')+'</p>';
   return h;
 }
 function cargarUsuarios(){
@@ -5076,8 +5132,8 @@ function validarVariasOk(){
 /** v42.1: avisa si el servidor (Apps Script) quedó en una versión anterior a la app. */
 function avisoServidor(){
   if (modo()==='demo' || !SRV.version) return '';
-  var app = parseInt(VERSION_APP,10); if (SRV.version >= app) return '';
-  return '<div class="note aviso" style="margin:12px 0"><b>Falta actualizar el servidor.</b> La app está en la versión '+parseInt(VERSION_APP,10)+' y tu Apps Script en la '+SRV.version+'. Reemplaza los archivos .gs y publica: Implementar → Gestionar implementaciones → lápiz → Versión: <b>Nueva versión</b> → Implementar. Sin eso no aparecen las novedades.</div>';
+  if ((SRV.version||0) >= API_REQ) return '';
+  return '<div class="note aviso" style="margin:12px 0"><b>Falta actualizar el servidor.</b> La app está en la versión '+VERSION_APP+' y tu Apps Script quedó en una versión anterior ('+(SRV.etiqueta||('v'+SRV.version))+'). Reemplaza los archivos .gs y publica: Implementar → Gestionar implementaciones → lápiz → Versión: <b>Nueva versión</b> → Implementar. Sin eso no aparecen las novedades.</div>';
 }
 function tarjetaAutorizacion(L){
   var ci = centroInfo(cfg.centro), a = ci && ci.autorizacion;
@@ -5228,7 +5284,7 @@ function actualizarMedida(id, estado, foto){
 
 function aplicarConfig(c){
   SRV = Object.assign(SRV, c); CATMAP = {}; (SRV.catalogo||[]).forEach(function(x){ CATMAP[x.c]=x; });
-  if (modo()!=='demo') save('iper_srv', {catalogo:SRV.catalogo, listas:SRV.listas, usuario:SRV.usuario, logo:SRV.logo, version:SRV.version, centros:SRV.centros});
+  if (modo()!=='demo') save('iper_srv', {catalogo:SRV.catalogo, listas:SRV.listas, usuario:SRV.usuario, logo:SRV.logo, version:SRV.version, etiqueta:SRV.etiqueta, centros:SRV.centros});
   var ci = centroInfo(cfg.centro); if (ci && cfg.empresa!==ci.razonSocial){ cfg.empresa = ci.razonSocial; save('iper_cfg', cfg); }
   if (cfg.centro && centroInfo(cfg.centro) && cfg.centro!==centroInfo(cfg.centro).id){ cfg.centro = centroInfo(cfg.centro).id; save('iper_cfg', cfg); }
   Object.keys(borradores).forEach(function(k){ var b = borradores[k], c = centroInfo(b.centro); if (c && b.centro!==c.id){ b.centro = c.id; save('iper_borradores', borradores); } });
@@ -5736,7 +5792,7 @@ function manejarMapa(c, a){
 }
 
 /* ======================= v34: confianza, terreno y gestión ======================= */
-var V34 = '44';
+var V34 = 'v1.0';
 /* ---------- Cola de envíos sin señal ---------- */
 var COLA_FN = {guardarInspeccion:1, actualizarMedida:1, registrarEvento:1}, COLA_N = 0, COLA_PROC = false;
 function colaLeer(){ return fotosDB('leer', '__cola_srv').then(function(l){ return l||[]; }); }
@@ -5829,6 +5885,8 @@ var OPCIONES = [
   ['equipo','Equipo de la instalación','Compartir con otras personas expertas','comite','equipo compartir invitar colaborador roles acceso',1],
   ['evaluar','Evaluar puesto','Evaluación con IA desde texto o foto','evaluar','evaluar evaluacion puesto tarea foto analisis ia',1],
   ['matriz','Matriz IPER','Peligros, riesgos y medidas','matriz','matriz iper miper peligros riesgos evaluacion de riesgos',1],
+  ['rapido','Documentos sin instalación','Matriz, IRL, Ley Karin u otro documento sin registrar la instalación','docs','rapido sin instalacion documento suelto una vez matriz irl karin trabajo rapido',0],
+  ['cotizaciones','Cotizaciones','Tus cotizaciones a cada empresa','precio','cotizacion cotizaciones presupuesto',0],
   ['arranque','Carpeta de arranque','Documentos por prioridad legal para una empresa nueva','docs','carpeta arranque inicio empresa nueva prioridad kit documentos basicos',1],
   ['karin','Ley Karin','Protocolo, procedimiento de investigación y política','escudo','ley karin 21643 acoso sexual laboral violencia protocolo procedimiento investigacion denuncia politica',1],
   ['prot','Protocolos MINSAL','Por etapa, área y paso a paso','escudo','protocolos minsal prexor ruido planesi silice tmert mmc tme psicosocial ceal uv radiacion plaguicidas hipobaria altitud citostaticos metales',1],
@@ -5865,6 +5923,8 @@ function irOpcion(id){
   }
   var tras = function(fn){ setTimeout(fn, 250); };
   switch (id){
+    case 'rapido': return tras(abrirRapido);
+    case 'cotizaciones': return irTarifa('lista');
     case 'arranque': SV.sub = 'arr'; CARR.plan = null; return irA('serv');
     case 'tarifa': return irTarifa('tarifa');
     case 'cotlista': return irTarifa('lista');
@@ -6085,7 +6145,7 @@ function abrirEstadoServidor(){
   abrirSheet(cabecera('Estado del servidor')+'<div id="estSrv">'+cargando()+'</div>');
   run('estadoServidor').then(function(r){ var el = $('estSrv'); if (!el) return;
     el.innerHTML = '<div class="list">'+r.checks.map(function(c){ return '<div class="li"><span class="ok-i '+(c.ok?'si':'no')+'">'+ico(c.ok?'ok':'alerta')+'</span><span class="tx"><b class="wrap">'+esc(c.titulo)+'</b><span>'+esc(c.detalle)+(c.ok||!c.paso?'':'<br><b>Qué hacer:</b> '+esc(c.paso))+'</span></span></div>'; }).join('')+'</div>'+
-      '<p class="muted" style="font-size:12.5px">Servidor versión '+r.version+' · app versión '+VERSION_APP+'. Para revisar la instalación paso a paso, en Apps Script ejecuta la función <b>verificarInstalacion</b>.</p>'+
+      '<p class="muted" style="font-size:12.5px">Servidor versión '+(r.etiqueta||r.version)+' · app versión '+VERSION_APP+'. Para revisar la instalación paso a paso, en Apps Script ejecuta la función <b>verificarInstalacion</b>.</p>'+
       (puede('evaluador')?'<button class="btn sec" data-x="respaldar">Respaldar ahora</button>':'');
   }).catch(function(e){ var el = $('estSrv'); if (el) el.innerHTML = '<div class="note aviso">'+esc(e.message)+'</div>'; });
 }
@@ -6103,43 +6163,12 @@ function bloqueAjustes34(){
 
 /* ---------- Aviso de novedades (una vez por versión) ---------- */
 var NOVEDADES = [
-  ['Carpeta de arranque','Servicios y levantamiento → Carpeta de arranque: crea en Drive las carpetas numeradas por prioridad legal con los documentos de la app y formatos en blanco (EPP, capacitación, reglamento, Comité Paritario), y un documento para el cliente con los servicios por prioridad.'],
-  ['Ley Karin','Menú → 2. Identificar y evaluar → Ley Karin: protocolo y procedimiento compaginados (portada con registro de revisiones, índice con páginas, encabezado en cada hoja y anexos) y la política en una hoja, adaptados a cada empresa.'],
-  ['Precios según la empresa','En el Tarifario → "Criterio de precios por empresa": porcentajes por tamaño (micro, pequeña, mediana, grande) y complejidad (baja, normal, alta). En cada cotización eliges el perfil (la app lo sugiere) y los precios se ajustan solos.'],
-  ['Pago 40% y 60%','Las cotizaciones muestran el pago inicial al aceptar y el saldo contra entrega de la documentación, con el monto bruto y líquido de cada boleta.'],
-  ['Validar todas juntas','En la Matriz IPER, "Validar tareas" muestra todas las tareas sin validar, por proceso. Marca las revisadas y valídalas de una vez; al terminar se abre la firma de autorización. Las que tienen observaciones quedan sin marcar.'],
-  ['Matrices de clientes mejor ordenadas','Al importar, la matriz queda en el orden del archivo, con R/NR, medidas por jerarquía y términos actualizados (HDS, IRL). Cada proceso tiene su color, solo para distinguirlo.'],
-  ['Valores en pesos','El tarifario y las cotizaciones nuevas quedan en pesos chilenos. Si tenías precios en UF, se pasaron una vez a pesos con la UF del día: revísalos. Las cotizaciones antiguas se mantienen en UF.'],
-  ['Datos de tu asesoría','En Ajustes → Tus datos: nombre, RUT, correo y teléfono de tu asesoría. El tarifario y las cotizaciones los muestran en vez de tu correo personal.'],
-  ['Avanza con datos incompletos','Registra la empresa solo con su nombre y completa el resto después. En el Resumen y al emitir verás qué datos faltan, con un acceso directo a cada uno.'],
-  ['Contratistas','Ficha con RUT de la empresa principal, faena, contrato y administrador/a de contrato. Si la contratista trabaja para otra empresa principal, regístrala como otra instalación con sus datos ya copiados.'],
-  ['Tabla de valores 2026','En el Tarifario: carga la tabla referencial en pesos, con precios de actualización y la gestión de cada servicio.'],
-  ['Servicios y levantamiento','Menú → Inicio: marca qué documentos tiene la empresa, cotiza lo que falta y sigue cada servicio paso a paso dentro de la app.'],
-  ['Protocolos paso a paso','Cada etapa de los protocolos MINSAL trae su paso a paso, con acceso directo al módulo de la app donde se hace.'],
-  ['Tarifario y cotizaciones','En Mis instalaciones → Tarifario: tus servicios con precio de elaboración y de actualización, observaciones, lista de precios en PDF y cotizaciones con retención de boleta de honorarios. Puedes cargar tu tarifario desde un archivo.'],
-  ['Protocolos MINSAL por etapa','Menú → 2 → Protocolos MINSAL: PREXOR, PLANESI, TME, psicosocial, UV, plaguicidas, hipobaria, citostáticos y metales, cada uno por separado, con sus etapas por área. Los plazos pasan al calendario.'],
-  ['Abrir tus documentos','Los PDF y Word ahora se descargan desde la app con tu cuenta: ya no hace falta pedir acceso en Google Drive.'],
-  ['Formatos del cliente','Menú → 5 → Formatos del cliente: sube el checklist o el Word del mandante. El checklist se elige al inspeccionar y el Word se completa idéntico al original.'],
-  ['Importaciones grandes','Las matrices largas se leen por partes, con avance. Si se agota el cupo de la IA, continúas donde quedó. Los PDF escaneados y las fotos los lee primero Google (la IA recibe solo el texto, sin nombres ni RUT). La nómina en PDF o foto se lee sin IA, y se aceptan .xls y .doc antiguos.'],
-  ['Equipo de la instalación','Menú → 1 → Equipo: da acceso a otra persona experta con su propia cuenta (solo revisar, editar o aprobar).'],
-  ['Calendario de vencimientos','Menú → 3 → Calendario: todo lo que vence, y descarga para Google Calendar con aviso el día anterior.'],
-  ['Indicadores comparados','Comparación con el año anterior, tasas del organismo administrador y registro rápido de accidentes.'],
-  ['Sin señal','Investigaciones y mapas hechos sin señal se guardan en el teléfono y se envían solos al volver la conexión.'],
-  ['Mapa en computador','Zoom con + y −, y flechas del teclado para mover el símbolo elegido (Suprimir lo quita).'],
-  ['Importar tus archivos','Menú → Inicio → Importar mis archivos: nómina, matriz IPER, checklists ya hechos, programa, plan de acción, investigaciones y registros de IRL o EPP pasan a los formatos de la app. Siempre ves una vista previa antes de guardar.'],
-  ['Menú ordenado por pasos','Del 1 al 7, en el orden en que se implementa la gestión preventiva en una empresa: datos base, riesgos, planificación, información, terreno, accidentes y participación.'],
-  ['Biblioteca','PTS, procedimientos, reglamentos, HDS y archivos importados de cada instalación, en un solo lugar (menú → Archivo).'],
-  ['Tus datos, más seguros','Copia diaria automática de la base de datos (se guardan 30) y "Exportar todos mis datos" en Cuenta y ajustes. Si el servidor falla, el mensaje dice qué pasa y qué hacer.'],
-  ['Qué hago hoy','El Resumen te muestra las 3 acciones más urgentes de la instalación, ordenadas por plazo legal y riesgo.'],
-  ['Trabajo sin señal','Inspecciones, cambios de medidas y eventos se guardan en el teléfono y se envían solos al volver la conexión.'],
-  ['Buscador y cambio rápido','Lupa arriba para buscar en todas tus instalaciones. Toca el nombre de la instalación para cambiar en un toque; marca tus favoritas con ★.'],
-  ['IA más segura y estable','Antes de enviar texto a la IA, la app reemplaza nombres, RUT, correos y teléfonos. Si se agota el cupo gratuito, tu avance queda guardado.'],
-  ['Enfermedades profesionales','Investigaciones → Nueva → Enfermedad profesional: historia de exposición, protocolo aplicable y medidas prescritas con su plazo.'],
-  ['Indicadores','Tasas de accidentabilidad y siniestralidad, índices de frecuencia y gravedad, con reporte PDF para la gerencia.'],
-  ['Historial de cambios','Qué cambió, quién y cuándo, descargable para una fiscalización.'],
-  ['Comité Paritario','Enlace de consulta para el Comité o el Delegado/a (ven documentos y dejan su visto bueno) y actas de reunión cuyos acuerdos pasan a Medidas.'],
-  ['Mapa de riesgos con QR','El PDF puede llevar un código QR que abre la versión en texto, siempre vigente.'],
-  ['Avisos por correo','El aviso diario incluye lo que vence en los próximos 7 días y los mapas por actualizar.']
+  ['Versión 1.0','Desde ahora la app parte de nuevo en la versión 1.0. Reúne todo lo anterior.'],
+  ['Mi asesoría en el menú','Mis instalaciones, Documentos sin instalación, Tarifario y Cotizaciones están siempre en el menú.'],
+  ['Documentos sin instalación','Genera una matriz IPER, IRL, Ley Karin, protocolos MINSAL o la carpeta de arranque sin registrar la instalación. Después puedes convertir el trabajo en instalación.'],
+  ['Ley Karin con IA','En Ley Karin, "Proponer con IA" sugiere factores de riesgo, medidas, visión y misión según la empresa. Tú marcas lo que sirve, corriges y guardas.'],
+  ['Carpeta de arranque','Servicios y levantamiento → Carpeta de arranque: documentos por prioridad legal en Drive y un documento para el cliente.'],
+  ['Precios según la empresa','Tarifario en pesos con criterio por tamaño y complejidad, y pago 40% / 60% en las cotizaciones.']
 ];
 function abrirNovedades(forzar){
   abrirSheet(cabecera('Novedades de la versión '+V34)+'<p class="muted" style="margin-top:0">Esto cambió desde tu última visita. Puedes volver a verlo en Cuenta y ajustes.</p><div class="list">'+
@@ -6946,6 +6975,7 @@ function renderKarin(){
     lab('Investigación interna')+'<select id="krInv"'+(ed?'':' disabled')+'><option value="comision"'+(K.investiga!=='persona'?' selected':'')+'>Comisión investigadora</option><option value="persona"'+(K.investiga==='persona'?' selected':'')+'>Una persona investigadora</option></select>'+
     lab('Comisión integrada por', 'Cargos o áreas, sin nombres: se designa en cada caso.')+inp('krInvT', K.investigaTxt, 'Áreas o cargos')+'</div>';
   h += '<div class="card"><h3 style="margin-top:0">Comité de aplicación CEAL-SM</h3>'+filasP('comite', K.comite)+'<h3>Responsables de difusión y capacitación</h3>'+filasP('difusionResp', K.difusionResp)+'</div>';
+  if (ed) h += '<div class="card" style="border-left:4px solid var(--azul,#1F3864)"><b>Proponer con IA</b><p class="muted" style="margin:4px 0 8px">Describe la empresa y la IA propone factores de riesgo, medidas, visión y misión. Tú revisas, marcas lo que sirve y guardas. No se envían nombres, RUT ni correos.</p><button class="btn sec" data-x="krIA">'+ico('ia')+'Proponer con IA</button></div>';
   var base = R.factoresBase||[], sel = K.factores||[], otros = sel.filter(function(f){ return base.indexOf(f)<0; });
   h += '<div class="card"><h3 style="margin-top:0">Factores de riesgo identificados</h3><p class="muted" style="margin-top:0">Según el CEAL-SM, las denuncias, licencias y conflictos de la empresa. Marca los que aplican.</p>'+
     base.map(function(f, i){ return '<label class="chk"><input type="checkbox" class="krF" value="'+i+'"'+(sel.indexOf(f)>=0?' checked':'')+(ed?'':' disabled')+'> '+esc(f)+'</label>'; }).join('')+
@@ -6960,6 +6990,36 @@ function renderKarin(){
     '<div class="grid2"><div>'+lab('N° de copias')+inp('krCo', K.copias||1, '1', 'number')+'</div><div>'+lab('Destinatario')+inp('krDe', K.destinatario, 'Interno, contratistas…')+'</div></div>'+lab('Cambios respecto a la edición anterior', 'Solo desde la segunda edición. Sale en la portada.')+inp('krCa', K.cambios, 'Qué se modificó')+lab('Elaborado por (cargo o área)')+inp('krEl', K.elaborado, 'Área')+lab('Revisado por (cargo)')+inp('krRv', K.revisado, 'Cargo')+lab('Aprobado por (cargo)')+inp('krAp', K.aprobado, 'Cargo')+
     '<p class="muted" style="font-size:12.5px">Las firmas van a mano. Los nombres y correos solo van al documento: no se envían a la IA.</p></div>';
   return [h, ed ? '<div style="display:flex;gap:8px"><button class="btn sec" data-x="krguardar">Guardar</button><button class="btn" data-x="krgen">'+ico('descargar')+'Generar documentos</button></div>' : ''];
+}
+function karinIA(){
+  var K = (datos.karin||{}).datos||{};
+  abrirSheet(cabecera('Proponer con IA')+'<p class="muted" style="margin-top:0">La IA usa la actividad, la dotación y los procesos y puestos de la matriz. Agrega lo que sepas de la empresa: turnos, atención de público, conflictos o denuncias, resultados del CEAL-SM. Sin nombres.</p>'+
+    lab('Descripción de la empresa')+'<textarea id="krIAd" rows="6" placeholder="Ej.: atención de público en sala de ventas, turnos de noche, CEAL-SM con riesgo alto en carga de trabajo…">'+esc(K.iaDesc||'')+'</textarea>'+
+    '<div style="height:12px"></div><button class="btn" id="krIAok">'+ico('ia')+'Proponer</button>');
+  $('krIAok').onclick = function(){
+    var desc = $('krIAd').value.trim(); if (datos.karin && datos.karin.datos) datos.karin.datos.iaDesc = desc;
+    cerrarSheet(); busy(true,'La IA está preparando la propuesta…','Puede tardar un minuto');
+    run('sugerirKarin', cfg.centro, {descripcion:desc}).then(function(r){ busy(false); karinIAResultado(r); }).catch(function(e){ busy(false); toast(e.message, 7000); });
+  };
+}
+function karinIAResultado(r){
+  var it = function(cls, v, t){ return '<label class="chk"><input type="checkbox" class="'+cls+'" data-v="'+esc(v)+'" checked> '+esc(t||v)+'</label>'; };
+  abrirSheet(cabecera('Propuesta de la IA')+'<p class="muted" style="margin-top:0">Desmarca lo que no corresponda. Al aplicar, se cargan en el formulario: revisa, corrige y toca Guardar.</p>'+
+    ((r.motivos||[]).length?'<details class="mas-info"><summary>Por qué lo propone</summary><ul class="imp-ul">'+r.motivos.map(function(m){ return '<li>'+esc(m)+'</li>'; }).join('')+'</ul></details>':'')+
+    '<h3>Factores de riesgo</h3>'+(r.factores||[]).map(function(f){ return it('iaF', f); }).join('')+(r.otros||[]).map(function(f){ return it('iaO', f, f+' (nuevo)'); }).join('')+
+    '<h3>Medidas de prevención</h3>'+(r.medidas||[]).map(function(m){ return it('iaM', m); }).join('')+
+    '<label class="chk"><input type="checkbox" id="iaMrep"> Reemplazar las medidas actuales (si no, se agregan)</label>'+
+    (r.vision||r.mision?'<h3>Política</h3>'+(r.vision?'<label class="chk"><input type="checkbox" id="iaVi" checked> <span><b>Visión:</b> '+esc(r.vision)+'</span></label>':'')+(r.mision?'<label class="chk"><input type="checkbox" id="iaMi" checked> <span><b>Misión:</b> '+esc(r.mision)+'</span></label>':''):'')+
+    (r.terceros?'<label class="chk"><input type="checkbox" id="iaTer" checked> Atiende público, clientes o usuarios</label>':'')+
+    '<div style="height:12px"></div><button class="btn" id="iaAplicar">'+ico('ok')+'Aplicar al formulario</button>');
+  $('iaAplicar').onclick = function(){
+    var cur = karinLeer(), K = datos.karin.datos, val = function(c){ return [].slice.call(document.querySelectorAll('.'+c)).filter(function(x){ return x.checked; }).map(function(x){ return x.dataset.v; }); };
+    Object.keys(cur).forEach(function(k){ if (cur[k] !== undefined) K[k] = cur[k]; });
+    var f = val('iaF').concat(val('iaO')); K.factores = (K.factores||[]).concat(f.filter(function(x){ return (K.factores||[]).indexOf(x)<0; })); K.factoresOtros = '';
+    var m = val('iaM'); K.medidas = $('iaMrep').checked ? m : (K.medidas||[]).concat(m.filter(function(x){ return (K.medidas||[]).indexOf(x)<0; }));
+    if ($('iaVi') && $('iaVi').checked) K.vision = r.vision; if ($('iaMi') && $('iaMi').checked) K.mision = r.mision; if ($('iaTer') && $('iaTer').checked) K.terceros = true;
+    cerrarSheet(); render(true); toast('Propuesta cargada. Revisa, corrige y toca Guardar.', 6000);
+  };
 }
 function karinLeer(){
   var v = function(id){ var e = $(id); return e ? e.value : undefined; }, c = function(id){ var e = $(id); return e ? e.checked : undefined; };
@@ -6994,6 +7054,7 @@ function karinGenerar(){
   }).catch(function(){});
 }
 document.addEventListener('click', function(e){ var b = e.target.closest('[data-x^="kr"]'); if (!b) return; var a = b.dataset.x.split(':');
+  if (a[0]==='krIA'){ e.stopPropagation(); return karinIA(); }
   if (a[0]==='krguardar'){ e.stopPropagation(); return karinGuardar(false).catch(function(){}); }
   if (a[0]==='krgen'){ e.stopPropagation(); return karinGenerar(); }
   if (a[0]==='kradd'){ e.stopPropagation(); var L = $(a[1]+'L'); if (L){ var d = document.createElement('div'); d.className = 'grid2 kr-p'; d.style.marginBottom = '6px'; d.dataset.kp = a[1]; d.innerHTML = '<div><input type="text" class="krN" placeholder="Nombre"></div><div><input type="text" class="krC" placeholder="Cargo"></div>'; L.appendChild(d); } }
@@ -7266,17 +7327,22 @@ function modActivo(){
 }
 function pintarMenu(){
   var enC = TABS_CENTRO.indexOf(tab)>=0 && !!cfg.centro, el = $('side'); if (!el) return;
-  document.body.classList.toggle('con-menu', enC);
+  var enG = !enC && !!SRV.usuario && ['centros','tarifa','ajustes','admin'].indexOf(tab)>=0;
+  document.body.classList.toggle('con-menu', enC || enG);
   try{ var hd = document.querySelector('header'); if (hd) document.documentElement.style.setProperty('--hh', hd.offsetHeight+'px'); }catch(e){}
+  var asesoria = function(){ var on = function(k){ return (k==='tarifa'&&tab==='tarifa'&&TAR.sub!=='lista')||(k==='cotizaciones'&&tab==='tarifa'&&TAR.sub==='lista')||(k==='instalaciones'&&tab==='centros')||(k==='ajustes'&&tab==='ajustes'); };
+    var it = function(k, i, t){ return '<button class="sd-it'+(on(k)?' on':'')+'" data-mod="'+k+'"'+(on(k)?' aria-current="page"':'')+'>'+ico(i)+'<span>'+t+'</span></button>'; };
+    return '<div class="sd-g">Mi asesoría</div>'+it('instalaciones','carpeta','Mis instalaciones')+(puedeCrearCentro()?it('rapido','docs','Documentos sin instalación'):'')+it('tarifa','precio','Tarifario')+it('cotizaciones','precio','Cotizaciones'); };
+  if (enG){ el.innerHTML = '<div class="sd-in">'+asesoria()+'<div class="sd-pie">'+'<button class="sd-it'+(tab==='ajustes'?' on':'')+'" data-mod="ajustes">'+ico('ajustes')+'<span>Cuenta y ajustes</span></button>'+
+    '<button class="sd-it" data-mod="criterios">'+ico('info')+'<span>Criterios de valoración</span></button>'+(esPropietario()?'<button class="sd-it" data-mod="admin">'+ico('escudo')+'<span>Administración</span></button>':'')+'</div></div>'; return; }
   if (!enC){ el.innerHTML = ''; cerrarMenu(); return; }
   var act = modActivo(), ci = centroInfo(cfg.centro), venc = datos.panel && datos.panel.medidas ? datos.panel.medidas.vencidas : 0;
-  el.innerHTML = '<div class="sd-in"><button class="sd-inst" data-mod="cambiar"><span class="tx"><b>'+esc(nomC(cfg.centro))+'</b><span>'+esc(ci?ci.razonSocial:'')+'</span></span>'+ico('cambiar')+'</button>'+
+  el.innerHTML = '<div class="sd-in"><button class="sd-inst" data-mod="cambiar"><span class="tx"><b>'+esc(ci&&ci.rapido?'Trabajo rápido':nomC(cfg.centro))+'</b><span>'+esc(ci?ci.razonSocial:'')+'</span></span>'+ico('cambiar')+'</button>'+
     MENU.map(function(g){ return '<div class="sd-g">'+g[0]+'</div>'+g[1].map(function(it){
       if (it[0]==='ficha' && !puede('validador')) return '';
       var n = it[0]==='medidas' && venc ? '<span class="sd-n">'+venc+'</span>' : '';
       return '<button class="sd-it'+(act===it[0]?' on':'')+'" data-mod="'+it[0]+'"'+(act===it[0]?' aria-current="page"':'')+'>'+ico(it[1])+'<span>'+it[2]+'</span>'+n+'</button>'; }).join(''); }).join('')+
-    '<div class="sd-pie"><button class="sd-it" data-mod="instalaciones">'+ico('carpeta')+'<span>Mis instalaciones</span></button>'+
-    '<button class="sd-it" data-mod="tarifa">'+ico('precio')+'<span>Tarifario y cotizaciones</span></button>'+
+    asesoria()+'<div class="sd-pie">'+
     '<button class="sd-it" data-mod="criterios">'+ico('info')+'<span>Criterios de valoración</span></button>'+
     '<button class="sd-it" data-mod="ajustes">'+ico('ajustes')+'<span>Cuenta y ajustes</span></button>'+
     (esPropietario()?'<button class="sd-it" data-mod="admin">'+ico('escudo')+'<span>Administración</span></button>':'')+'</div></div>';
@@ -7285,11 +7351,15 @@ function abrirMenu(){ document.body.classList.add('menu-on'); var b = document.q
 function cerrarMenu(){ document.body.classList.remove('menu-on'); }
 function irModulo(k){
   cerrarMenu();
-  if (k==='cambiar' || k==='instalaciones'){ abrirSelectorCentro(); return; }
+  if (k==='cambiar'){ abrirSelectorCentro(); return; }
+  if (k==='instalaciones'){ irA('centros'); return; }
   if (k==='criterios'){ abrirCriterios(); return; }
   if (k==='ajustes'){ irA('ajustes'); return; }
   if (k==='admin'){ irA('admin'); return; }
   if (k==='tarifa'){ irTarifa('tarifa'); return; }
+  if (k==='cotizaciones'){ irTarifa('lista'); return; }
+  if (k==='rapido'){ abrirRapido(); return; }
+  if (k==='ajustes'){ irA('ajustes'); return; }
   if (k==='ficha'){ abrirCentro(cfg.centro); return; }
   if (k==='resumen') return irA('inicio');
   if (k==='cotizar') return abrirCotizacionCentro();
